@@ -1,0 +1,62 @@
+h6.section-title {
+	background: #1b8415;
+	color: #fff !important;
+	padding: 10px;
+	margin-top: 5px;
+}
+
+.font-sans-pro {
+	font-family: 'Source Sans Pro', 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
+}
+
+.fs-8 {
+	font-size: 0.75rem;
+}
+
+.colored-toast.swal2-popup {
+	padding: 1em !important; /* Mengatur padding secara lebih tepat */
+	width: 360px !important;
+	max-width: 100%;
+	box-sizing: border-box; /* Pastikan padding tidak menambah lebar total elemen */
+}
+
+.colored-toast .swal2-title {
+	font-size: 1rem !important; /* Ukuran font yang wajar */
+	padding: 0 1em !important; /* Mengatur padding kiri dan kanan */
+	text-align: left !important; /* Menengahkan teks */
+	line-height: 1.5em !important; /* Mengatur tinggi baris agar lebih mudah dibaca */
+}
+
+.colored-toast.swal2-icon-success,
+.colored-toast.swal2-icon-error,
+.colored-toast.swal2-icon-warning,
+.colored-toast.swal2-icon-info,
+.colored-toast.swal2-icon-question {
+	padding: 0.75em !important; /* Tambahkan padding pada icon */
+	background-color: #fff !important;
+	color: inherit !important;
+	font-size: 20px !important;
+}
+
+/* ---- Shell admin (CRMS) ---- */
+.thumb-sm { width: 56px; height: 40px; object-fit: cover; border-radius: 6px; background: #e2e8f0; }
+.fs-12 { font-size: 12px; }
+.table-action .dropdown-menu { min-width: 9rem; }
+.page-wrapper .card { margin-bottom: 1.5rem; }
+.form-label.required::after { content: ' *'; color: #dc3545; }
+
+/* Penyesuaian halaman admin lama (markup Vuexy/Velzon) di dalam shell CRMS */
+.legacy-admin .content-wrapper { margin: 0; padding: 0; min-height: 0; background: transparent; }
+.legacy-admin .container-fluid { padding-left: 0; padding-right: 0; }
+.legacy-admin .container-p-y { padding-top: 0; padding-bottom: 0; }
+.legacy-admin .mb-6 { margin-bottom: 1.5rem !important; }
+.legacy-admin .row.g-6 { --bs-gutter-x: 1.5rem; --bs-gutter-y: 1.5rem; }
+.legacy-admin .gap-4 { gap: .75rem !important; }
+.legacy-admin .fs-7 { font-size: .875rem; }
+.legacy-admin .bg-label-primary { background: #e7edff; color: #2f55d4; }
+.legacy-admin .bg-label-success { background: #e1f6ea; color: #1b8f4c; }
+.legacy-admin .bg-label-warning { background: #fff3da; color: #b9770e; }
+.legacy-admin .bg-label-danger { background: #fde4e4; color: #c0392b; }
+.legacy-admin .bg-instagram { background: #dc3545; }
+.legacy-admin .card-datatable { padding: 0; }
+.legacy-admin h6.section-title { background: transparent; color: inherit !important; padding: 0; margin: 0; }

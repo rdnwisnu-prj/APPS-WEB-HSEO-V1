@@ -1,0 +1,24 @@
+.colored-toast.swal2-popup {
+	padding: 1em !important; /* Mengatur padding secara lebih tepat */
+	width: 360px !important;
+	max-width: 100%;
+	box-sizing: border-box; /* Pastikan padding tidak menambah lebar total elemen */
+}
+
+.colored-toast .swal2-title {
+	font-size: 1rem !important; /* Ukuran font yang wajar */
+	padding: 0 1em !important; /* Mengatur padding kiri dan kanan */
+	text-align: left !important; /* Menengahkan teks */
+	line-height: 1.5em !important; /* Mengatur tinggi baris agar lebih mudah dibaca */
+}
+
+.colored-toast.swal2-icon-success,
+.colored-toast.swal2-icon-error,
+.colored-toast.swal2-icon-warning,
+.colored-toast.swal2-icon-info,
+.colored-toast.swal2-icon-question {
+	padding: 0.75em !important; /* Tambahkan padding pada icon */
+	background-color: #fff !important;
+	color: inherit !important;
+	font-size: 20px !important;
+}

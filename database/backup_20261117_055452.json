@@ -1,0 +1,74 @@
+{
+    "tab_role": [
+        {
+            "id_role": "1",
+            "nama_role": "Admin"
+        },
+        {
+            "id_role": "2",
+            "nama_role": "Admin IT"
+        },
+        {
+            "id_role": "3",
+            "nama_role": "User GA"
+        },
+        {
+            "id_role": "4",
+            "nama_role": "Admin HSEGA"
+        },
+        {
+            "id_role": "5",
+            "nama_role": "Admin Aset"
+        },
+        {
+            "id_role": "6",
+            "nama_role": "Admin Setting"
+        },
+        {
+            "id_role": "7",
+            "nama_role": "Acc Kendaraan Operas"
+        },
+        {
+            "id_role": "8",
+            "nama_role": "User GA dan Admin As"
+        },
+        {
+            "id_role": "9",
+            "nama_role": "Management - Medis"
+        },
+        {
+            "id_role": "10",
+            "nama_role": "Management - Lab"
+        },
+        {
+            "id_role": "12",
+            "nama_role": "Tim Medis"
+        },
+        {
+            "id_role": "13",
+            "nama_role": "Tim Lab"
+        },
+        {
+            "id_role": "14",
+            "nama_role": "Housekeeping"
+        },
+        {
+            "id_role": "15",
+            "nama_role": "FO-GA"
+        },
+        {
+            "id_role": "16",
+            "nama_role": "AC-GA"
+        },
+        {
+            "id_role": "18",
+            "nama_role": "Demo"
+        },
+        {
+            "id_role": "19",
+            "nama_role": "Auditor"
+        }
+    ],
+    "tab_menu": [],
+    "tab_access": []
+}
