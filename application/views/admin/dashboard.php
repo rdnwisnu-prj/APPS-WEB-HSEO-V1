@@ -1,6 +1,19 @@
 <div class="content-wrapper font-poppins">
     <!-- Content -->
 
+    <?php if ($this->session->flashdata('success')): ?>
+    <div class="flash-login" data-flashdata="<?= $this->session->flashdata('success'); ?>"></div>
+    <?php endif; ?>
+
+    <?php if ($this->session->flashdata('success')): ?>
+    <div class="flash-data" data-flashdata="<?= $this->session->flashdata('success'); ?>"></div>
+    <?php endif; ?>
+
+    <?php if ($this->session->flashdata('error')): ?>
+    <div class="flash-failed" data-flashdata="<?= $this->session->flashdata('error'); ?>"></div>
+    <?php endif; ?>
+
+
     <div class="container-fluid flex-grow-1 container-p-y">
         <h4 class="mb-4">Selamat datang, <?= $this->session->userdata('nama'); ?> 👋🏻</h4>
         <div class="row g-6">

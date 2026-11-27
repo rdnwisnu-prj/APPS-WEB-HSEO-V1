@@ -64,6 +64,7 @@ class Tags extends CI_Controller
 
     public function destroy($id)
     {
+        if ($this->input->method() !== 'post') { show_error('Metode tidak diizinkan', 405); }
         $this->Tags_model->deleteData($id);
         $this->session->set_flashdata('flash', 'Data Tags berhasil dihapus');
         redirect('Admin/Tags');

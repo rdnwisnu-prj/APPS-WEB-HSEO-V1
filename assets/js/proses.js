@@ -2,15 +2,27 @@ $(function () {
 	var SweetAlert = function () {};
 
 	SweetAlert.prototype.init = function () {
-		const Toast = Swal.mixin({
-			toast: true,
-			position: 'top',
-			showConfirmButton: false,
-			timerProgressBar: false,
-			customClass: {
-				popup: 'colored-toast', // Menggunakan custom class untuk mengatur ukuran font title
-			},
-		});
+		// Panel admin (flag di templates/footer.php) memakai gaya toast halaman login.
+		const isAdmin = window.HX_ADMIN_TOAST === true;
+		const TOAST_TIMER = isAdmin ? 2000 : 1500;
+		const Toast = Swal.mixin(
+			isAdmin
+				? {
+						toast: true,
+						position: 'top-end',
+						showConfirmButton: false,
+						timerProgressBar: true,
+					}
+				: {
+						toast: true,
+						position: 'top-end',
+						showConfirmButton: false,
+						timerProgressBar: false,
+						customClass: {
+							popup: 'colored-toast', // Menggunakan custom class untuk mengatur ukuran font title
+						},
+					}
+		);
 
 		// Cek apakah elemen .flash-data ada
 		const flashDataElem = document.querySelector('.flash-data');
@@ -20,7 +32,7 @@ $(function () {
 				Toast.fire({
 					icon: 'success',
 					title: flashData,
-					timer: 1500, // Mengatur durasi Toast untuk pesan sukses
+					timer: TOAST_TIMER, // Mengatur durasi Toast untuk pesan sukses
 				});
 			}
 		}
@@ -32,7 +44,7 @@ $(function () {
 				Toast.fire({
 					icon: 'success',
 					title: flashSuccessData,
-					timer: 1500, // Mengatur durasi Toast untuk pesan sukses
+					timer: TOAST_TIMER, // Mengatur durasi Toast untuk pesan sukses
 				});
 			}
 		}
@@ -44,7 +56,7 @@ $(function () {
 				Toast.fire({
 					icon: 'error',
 					title: flashErrorData,
-					timer: 1500, // Mengatur durasi Toast untuk pesan sukses
+					timer: TOAST_TIMER, // Mengatur durasi Toast untuk pesan sukses
 				});
 			}
 		}
@@ -56,9 +68,9 @@ $(function () {
 			if (flashLoginData) {
 				Toast.fire({
 					icon: 'success',
-					position: 'top',
+					position: isAdmin ? 'top-end' : 'top-end',
 					title: 'Anda ' + flashLoginData,
-					timer: 1500, // Mengatur durasi Toast untuk pesan sukses
+					timer: TOAST_TIMER, // Mengatur durasi Toast untuk pesan sukses
 				});
 			}
 		}
@@ -71,7 +83,7 @@ $(function () {
 				Toast.fire({
 					icon: 'error',
 					title: flashFailedProses,
-					timer: 1500, // Mengatur durasi Toast untuk pesan sukses
+					timer: TOAST_TIMER, // Mengatur durasi Toast untuk pesan sukses
 				});
 			}
 		}
@@ -132,7 +144,7 @@ $(function () {
 						Toast.fire({
 							icon: 'success',
 							title: 'Data berhasil dihapus',
-							timer: 1500,
+							timer: TOAST_TIMER,
 						});
 						setTimeout(function () {
 							location.reload();
@@ -141,7 +153,7 @@ $(function () {
 						Toast.fire({
 							icon: 'error',
 							title: 'Terjadi kesalahan saat menghapus data.',
-							timer: 1500,
+							timer: TOAST_TIMER,
 						});
 					});
 				}

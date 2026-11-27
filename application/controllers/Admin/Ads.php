@@ -130,6 +130,7 @@ class Ads extends CI_Controller
 
     public function destroy($id)
     {
+        if ($this->input->method() !== 'post') { show_error('Metode tidak diizinkan', 405); }
         $this->Ads_model->deleteData($id);
         $this->session->set_flashdata('flash', 'Data Iklan berhasil dihapus');
         redirect('Admin/Ads');

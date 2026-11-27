@@ -1,0 +1,129 @@
+/* Halaman login admin HSEO - konsep: swoosh editorial + kartu bertumpuk.
+   box-sizing HANYA pada .lg-shell agar tidak bocor ke .swal2-container. */
+.lg-body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink,#0f172a);background:#eef2f6;-webkit-font-smoothing:antialiased}
+.lg-shell,.lg-shell *,.lg-shell *::before,.lg-shell *::after{box-sizing:border-box}
+.lg-shell{--lg-teal:#5fe0d0;min-height:100vh;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);line-height:1.5;background:#eef2f6}
+
+/* Panel merek */
+.lg-brand{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;gap:40px;padding:44px 150px 44px 64px;color:#fff;overflow:hidden;
+  background-color:var(--navy,#0b2545);
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(160deg,var(--navy-2,#1d3a63) 0,var(--navy,#0b2545) 55%);
+  background-size:48px 48px,48px 48px,auto}
+.lg-swoosh{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.lg-sw-line{stroke-dasharray:1;stroke-dashoffset:0}
+.lg-brand-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.lg-logo{max-height:46px;max-width:200px;width:auto;display:block;background:#fff;padding:7px 12px;border-radius:6px 6px 6px 0;border-bottom:3px solid var(--yellow,#ffc20e)}
+.lg-wordmark{font:800 1.5rem "Plus Jakarta Sans",sans-serif;letter-spacing:.02em;display:inline-flex;align-items:center;gap:10px}
+.lg-wordmark i{color:var(--yellow,#ffc20e)}
+.lg-tag{font:600 .72rem "Plus Jakarta Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#cbd5e1;padding:6px 0 6px 14px;border-left:1px solid rgba(255,255,255,.3)}
+.lg-eyebrow{display:flex;align-items:center;gap:12px;margin:0 0 20px;font:700 .76rem "Plus Jakarta Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--yellow,#ffc20e)}
+.lg-hazard{flex:none;width:44px;height:8px;background:repeating-linear-gradient(-45deg,var(--yellow,#ffc20e) 0 5px,var(--navy,#0b2545) 5px 10px);outline:1px solid rgba(255,194,14,.5)}
+.lg-brand h1{margin:0 0 20px;font:800 clamp(2rem,3.8vw,3.6rem)/1.06 "Plus Jakarta Sans",sans-serif;letter-spacing:-.025em;max-width:13em;text-wrap:balance}
+.lg-brand h1 span{display:block;color:var(--lg-teal)}
+.lg-lead{margin:0 0 28px;max-width:30em;color:#d3dcea;line-height:1.65;font-size:1.02rem}
+.lg-index{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:10px 36px;font-size:.9rem;color:#e2e8f0}
+.lg-index li{display:flex;align-items:baseline;gap:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.22)}
+.lg-index b{min-width:1.7em;font:700 .72rem "Plus Jakarta Sans",sans-serif;letter-spacing:.1em;color:var(--yellow,#ffc20e)}
+.lg-brand-foot{margin:0;font-size:.82rem;color:#b6c2d4}
+
+/* Panel formulir: kartu menimpa panel merek */
+.lg-panel{display:flex;align-items:center;justify-content:flex-start;padding:40px 24px 40px clamp(0px,3vw,48px)}
+.lg-card{position:relative;z-index:2;width:100%;max-width:440px;margin-left:-110px;background:#fff;border:1px solid var(--line,#e2e8f0);border-top:4px solid var(--navy,#0b2545);border-radius:4px 18px 4px 18px;padding:34px 36px 36px;
+  box-shadow:0 2px 4px rgba(11,37,69,.06),0 30px 60px -20px rgba(11,37,69,.35)}
+.lg-card::before{content:"";position:absolute;top:-4px;right:28px;width:56px;height:4px;background:var(--yellow,#ffc20e)}
+.lg-kicker{margin:18px 0 6px;display:flex;align-items:center;gap:8px;font:700 .72rem "Plus Jakarta Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#0b6b3a}
+.lg-card h2{margin:0 0 6px;font:800 1.85rem/1.15 "Plus Jakarta Sans",sans-serif;letter-spacing:-.02em;color:var(--navy,#0b2545)}
+.lg-sub{margin:0 0 26px;color:#475569}
+.lg-back{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:-10px 0 -6px -4px;padding:0 4px;color:#475569;font-size:.88rem;font-weight:500;text-decoration:none;border-radius:6px}
+.lg-back i{transition:transform .2s}
+.lg-back:hover{color:var(--navy,#0b2545);text-decoration:underline}
+.lg-back:hover i{transform:translateX(-3px)}
+
+.lg-field{margin-bottom:18px}
+.lg-field label{display:block;margin-bottom:6px;font-weight:600;font-size:.88rem;color:var(--ink,#0f172a)}
+.lg-label-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.lg-label-row a{display:inline-flex;align-items:center;min-height:24px;font-size:.85rem;font-weight:600;color:#0b6b3a;text-decoration:none;border-radius:4px}
+.lg-label-row a:hover{text-decoration:underline}
+.lg-in{position:relative}
+.lg-ico{position:absolute;left:15px;top:50%;width:16px;margin-top:-8px;text-align:center;color:#64748b;font-size:.9rem;pointer-events:none;transition:color .2s}
+.lg-in:focus-within .lg-ico{color:var(--navy,#0b2545)}
+.lg-field input{width:100%;min-height:48px;padding:10px 14px 10px 44px;font:inherit;color:var(--ink,#0f172a);background:#f8fafc;border:1px solid #94a3b8;border-radius:8px;transition:border-color .2s,box-shadow .2s,background-color .2s}
+.lg-field input::placeholder{color:#64748b}
+.lg-field input:hover{border-color:#64748b}
+.lg-field input:focus{background:#fff}
+.lg-field input[aria-invalid="true"]{border-color:#b91c1c;background:#fff}
+.lg-field input[aria-invalid="true"] ~ .lg-ico,.lg-in:has(input[aria-invalid="true"]) .lg-ico{color:#b91c1c}
+.lg-pw input{padding-right:52px}
+.lg-pw button{position:absolute;top:0;right:0;width:48px;height:48px;display:grid;place-items:center;background:none;border:0;border-radius:0 8px 8px 0;color:#475569;cursor:pointer;transition:color .2s,background-color .2s}
+.lg-pw button:hover{color:var(--navy,#0b2545);background:rgba(11,37,69,.06)}
+.lg-err{margin:6px 0 0;font-size:.85rem;color:#b91c1c}
+.lg-err:not([hidden]){display:flex;gap:6px;animation:lg-shake .3s}
+.lg-alert{display:flex;gap:10px;align-items:flex-start;margin-bottom:18px;padding:12px 14px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #b91c1c;color:#991b1b;font-size:.9rem}
+.lg-alert i{margin-top:3px}
+.lg-alert span{display:block}
+
+.lg-btn{position:relative;width:100%;min-height:52px;display:inline-flex;align-items:center;justify-content:center;gap:12px;margin-top:6px;padding:10px 18px;font:700 1rem "Plus Jakarta Sans",sans-serif;letter-spacing:.01em;color:#fff;background:var(--navy,#0b2545);border:0;border-radius:8px;box-shadow:inset 0 -4px 0 var(--yellow,#ffc20e);cursor:pointer;transition:background-color .2s,transform .12s,box-shadow .2s}
+.lg-btn:hover{background:var(--navy-2,#1d3a63)}
+.lg-btn:active{transform:translateY(1px);box-shadow:inset 0 -2px 0 var(--yellow,#ffc20e)}
+.lg-arrow{color:var(--yellow,#ffc20e);transition:transform .2s}
+.lg-btn:hover .lg-arrow{transform:translateX(4px)}
+.lg-btn:disabled{cursor:progress;opacity:.9}
+.lg-spin{display:none;width:18px;height:18px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:lg-rot .7s linear infinite}
+.lg-btn.is-loading .lg-spin{display:inline-block}
+.lg-btn.is-loading .lg-arrow{display:none}
+
+.lg-shell a:focus-visible,.lg-shell button:focus-visible{outline:3px solid var(--navy,#0b2545);outline-offset:2px;box-shadow:0 0 0 6px var(--yellow,#ffc20e)}
+.lg-btn:focus-visible{outline-offset:3px;box-shadow:inset 0 -4px 0 var(--yellow,#ffc20e),0 0 0 6px var(--yellow,#ffc20e)}
+.lg-shell .lg-field input:focus-visible{outline:2px solid var(--navy,#0b2545);outline-offset:0;border-color:var(--navy,#0b2545);box-shadow:0 0 0 5px rgba(255,194,14,.55)}
+.lg-pw button:focus-visible{outline-offset:-3px;box-shadow:none}
+
+/* Animasi masuk */
+@keyframes lg-rot{to{transform:rotate(360deg)}}
+@keyframes lg-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes lg-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes lg-fade{from{opacity:0}to{opacity:.38}}
+@keyframes lg-shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.lg-rise{animation:lg-rise .6s cubic-bezier(.2,.7,.2,1) both}
+.lg-brand-top{animation-delay:.05s}.lg-eyebrow{animation-delay:.15s}.lg-brand h1{animation-delay:.22s}.lg-lead{animation-delay:.3s}.lg-index{animation-delay:.38s}.lg-card{animation-delay:.2s}
+.lg-sw-line{animation:lg-draw 1.8s cubic-bezier(.4,.1,.2,1) both}
+.lg-sw-line.l2{animation-delay:.15s}.lg-sw-line.l3{animation-delay:.3s}
+.lg-sw-fill{animation:lg-fade 1.4s .4s both}
+
+/* Responsif */
+@media (max-width:1199px){
+  .lg-brand{padding:40px 130px 40px 48px}
+  .lg-card{margin-left:-90px;padding:30px 28px 32px}
+}
+@media (max-width:991px){
+  .lg-shell{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .lg-brand{padding:28px 28px 84px;gap:22px}
+  .lg-brand h1{font-size:clamp(1.7rem,5.5vw,2.4rem);max-width:none}
+  .lg-lead{margin-bottom:0}
+  .lg-index,.lg-brand-foot{display:none}
+  .lg-panel{align-items:flex-start;padding:0 20px 40px}
+  .lg-card{margin:-56px auto 0}
+}
+@media (max-width:480px){
+  .lg-brand{padding:22px 20px 76px}
+  .lg-tag,.lg-lead{display:none}
+  .lg-eyebrow{margin-bottom:12px}
+  .lg-panel{padding:0 14px 32px}
+  .lg-card{padding:26px 20px 28px;margin-top:-52px}
+  .lg-card h2{font-size:1.55rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .lg-shell *,.lg-shell *::before,.lg-shell *::after{transition:none!important;animation:none!important}
+  .lg-spin{border-top-color:rgba(255,255,255,.4);border-right-color:#fff}
+  .lg-sw-fill{opacity:.38}
+}
+/* keterbacaan: swoosh mengalah pada teks */
+.lg-lead,.lg-index{position:relative;text-shadow:0 1px 10px rgba(11,37,69,.9)}
+@media (min-width:1025px){.lg-swoosh{opacity:.55;-webkit-mask-image:linear-gradient(90deg,transparent 0,transparent 30%,#000 62%);mask-image:linear-gradient(90deg,transparent 0,transparent 30%,#000 62%)}}
+/* halaman lupa password: hasil reset */
+.lg-result{display:flex;align-items:center;gap:10px;margin:8px 0 12px;padding:10px 10px 10px 16px;border:1.5px dashed #94a3b8;border-radius:12px;background:#f8fafc}
+.lg-result code{flex:1;min-width:0;font:600 1.35rem/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;color:#0b2545;overflow-wrap:anywhere}
+.lg-result button{min-height:44px;padding:0 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0b2545;font-weight:600;cursor:pointer}
+.lg-result button:hover{border-color:#0b2545}
+.lg-result button:focus-visible{outline:3px solid #ffc20e;outline-offset:2px}
+.lg-note{display:flex;gap:8px;align-items:flex-start;margin:0 0 20px;font-size:.88rem;color:#64748b}
+a.lg-btn{text-decoration:none}

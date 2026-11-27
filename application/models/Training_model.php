@@ -73,6 +73,55 @@ class Training_model extends CI_Model
             ->limit($limit)->get()->result_array();
     }
 
+    /**
+     * Program unggulan beranda: pelatihan aktif, diurutkan dari jumlah peserta terbanyak (DESC).
+     * Peserta valid = pendaftaran status <> 'batal' dan bukan 'baru' yang hold-nya kedaluwarsa
+     * (sama dengan perhitungan "terisi" di jadwalBase()).
+     * Pelatihan dianggap PENUH bila punya batch mendatang (status <> 'selesai', tgl_mulai >= hari ini)
+     * namun tidak satu pun berstatus 'buka' dengan sisa kursi > 0 (kuota_batch() - terisi).
+     * Pelatihan tanpa batch mendatang tidak dianggap penuh (pendaftaran tanpa batch tetap diizinkan di /daftar).
+     * Urutan proses: filter kuota -> sort -> limit.
+     */
+    public function getUnggulanPopuler($limit = 6)
+    {
+        $peserta = "(SELECT COALESCE(SUM(p.jumlah_peserta),0) FROM tab_pendaftaran p WHERE p.id_training = tab_training.id_training AND p.status <> 'batal' AND NOT (p.status = 'baru' AND p.hold_sampai IS NOT NULL AND p.hold_sampai < NOW())) AS total_peserta";
+        $rows = $this->db
+            ->select('tab_training.*, tab_training_kategori.nama_kategori, ' . $peserta, false)
+            ->from('tab_training')
+            ->join('tab_training_kategori', 'tab_training_kategori.id_kategori = tab_training.id_kategori')
+            ->where('tab_training.aktif', 1)
+            ->get()->result_array();
+
+        // status batch mendatang per pelatihan
+        $batch = [];
+        foreach ($this->getJadwalTerdekat() as $j) {
+            $id = (int) $j['id_training'];
+            if (!isset($batch[$id])) {
+                $batch[$id] = false;
+            }
+            if ($j['status'] === 'buka' && kuota_batch($j) - (int) $j['terisi'] > 0) {
+                $batch[$id] = true;
+            }
+        }
+
+        // 1) filter kuota penuh
+        $rows = array_values(array_filter($rows, function ($t) use ($batch) {
+            $id = (int) $t['id_training'];
+            return !isset($batch[$id]) || $batch[$id];
+        }));
+        // 2) sort: peserta DESC, lalu unggulan, lalu urutan admin
+        usort($rows, function ($a, $b) {
+            $c = (int) $b['total_peserta'] - (int) $a['total_peserta'];
+            if ($c !== 0) {
+                return $c;
+            }
+            $c = (int) $b['unggulan'] - (int) $a['unggulan'];
+            return $c !== 0 ? $c : (int) $a['urutan'] - (int) $b['urutan'];
+        });
+        // 3) limit
+        return array_slice($rows, 0, (int) $limit);
+    }
+
     public function getTerkait($idKategori, $excludeId, $limit = 3)
     {
         return $this->db

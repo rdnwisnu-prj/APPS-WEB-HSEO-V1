@@ -64,6 +64,7 @@ class Jabatan extends CI_Controller
 
     public function destroy($id)
     {
+        if ($this->input->method() !== 'post') { show_error('Metode tidak diizinkan', 405); }
         $this->Jabatan_model->deleteJabatan($id);
         $this->session->set_flashdata('flash', 'Data Jabatan berhasil dihapus');
         redirect('Admin/Jabatan');

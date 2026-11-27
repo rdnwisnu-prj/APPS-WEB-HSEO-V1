@@ -32,7 +32,7 @@ class PageProduk extends CI_Controller
                 'meta_desc' => $this->input->post('meta_desc'),
             );
             $this->PageProduk_model->Update($form_data);
-            $this->session->set_flashdata('success', 'Pengaturan Halaman Agenda berhasil diupdate');
+            $this->session->set_flashdata('success', 'Pengaturan Halaman Produk berhasil diupdate');
             redirect('Admin/PageProduk');
         }
     }

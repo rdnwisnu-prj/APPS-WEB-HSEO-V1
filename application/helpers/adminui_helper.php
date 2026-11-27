@@ -120,3 +120,30 @@ if (!function_exists('btn_hapus')) {
         return '<a class="btn btn-sm btn-outline-danger btn-destroy" href="' . $url . '">' . $label . '</a>';
     }
 }
+
+if (!function_exists('f_seo_card')) {
+    /** Card "Pengaturan SEO" (kolom title/meta_keyword/meta_desc) dengan penghitung karakter. */
+    function f_seo_card($row = [])
+    {
+        $cnt = function ($id, $max) { return '<small class="form-text text-muted d-block">Rekomendasi ±' . $max . ' karakter · <span data-seo-count="' . $id . '" data-max="' . $max . '">0</span> karakter</small>'; };
+        return '<div class="card"><div class="card-header border-bottom"><h5 class="card-title mb-0">Pengaturan SEO</h5></div><div class="card-body"><div class="row g-3">'
+            . f_input('title', 'SEO: Judul Halaman', $row, ['attr' => 'maxlength="255"', 'hint' => 'Kosongkan untuk memakai judul konten.']) . $cnt('f_title', 60)
+            . f_input('meta_keyword', 'SEO: Keyword', $row, ['attr' => 'maxlength="500"', 'hint' => 'Pisahkan dengan koma. Untuk kebutuhan internal, bukan faktor ranking Google.'])
+            . f_textarea('meta_desc', 'SEO: Deskripsi', $row, ['rows' => 3, 'hint' => 'Kosongkan untuk memakai ringkasan konten.']) . $cnt('f_meta_desc', 160)
+            . '</div></div></div>'
+            . '<script>document.querySelectorAll("[data-seo-count]").forEach(function(c){var i=document.getElementById(c.dataset.seoCount),m=+c.dataset.max;if(!i)return;var u=function(){var n=i.value.length;c.textContent=n;c.className=n>m?"text-warning fw-bold":"";};i.addEventListener("input",u);u();});</script>';
+    }
+}
+
+if (!function_exists('seo_post')) {
+    /** Ambil & bersihkan field SEO dari POST (boleh kosong). */
+    function seo_post()
+    {
+        $ci = get_instance();
+        return [
+            'title'        => mb_substr(seo_bersih($ci->input->post('title')), 0, 255),
+            'meta_keyword' => mb_substr(seo_bersih($ci->input->post('meta_keyword')), 0, 500),
+            'meta_desc'    => mb_substr(seo_bersih($ci->input->post('meta_desc')), 0, 1000),
+        ];
+    }
+}

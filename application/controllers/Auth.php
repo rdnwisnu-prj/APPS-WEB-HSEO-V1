@@ -12,7 +12,7 @@ class Auth extends CI_Controller
 
     public function index()
     {
-        $data['title'] = 'Cakra Medika MCU | Login';
+        $data['title'] = 'Masuk Admin';
         $this->form_validation->set_rules('username', 'Username / NIK', 'required|trim');
         $this->form_validation->set_rules('password', 'Password', 'required|trim');
 
@@ -58,6 +58,7 @@ class Auth extends CI_Controller
             'role'      => 'admin',
             'logged_in' => TRUE
         ]);
+        $this->session->set_flashdata('success', 'Login berhasil. Selamat datang!');
         redirect('Admin/Panel');
     }
 
@@ -86,41 +87,183 @@ class Auth extends CI_Controller
         $this->load->view('auth/blocked');
     }
 
+    /* ================= Lupa / reset password =================
+     * Alur: form identitas -> tautan reset bertanda tangan (HMAC) dikirim ke email akun -> form password baru.
+     * Token stateless: base64url(payload).hmac(payload + hash password saat ini). Kedaluwarsa 30 menit dan
+     * otomatis tidak berlaku lagi setelah password berubah (sekali pakai). Tidak butuh tabel baru.
+     */
+    const RESET_TTL = 1800;          // detik
+    const RESET_MAX = 5;             // percobaan per jendela
+    const RESET_WINDOW = 900;        // detik
+
     public function ForgotPassword()
     {
-        $data['judul'] = 'Cakra Medika MCU | Reset Password';
-        $data['temporary_password'] = null;
-        $data['reset_user'] = null;
+        if ($this->input->method() === 'post') {
+            $this->_kirimTautanReset();
+            redirect('Auth/ForgotPassword'); // PRG: flash tampil sekali di request berikutnya
+        }
+        $data['judul'] = 'Lupa Password';
+        $data['csrf']  = $this->_csrfToken();
+        $data['aktif'] = $this->_secret() !== '';
+        $this->load->view('auth/forgot', $data);
+    }
 
-        if ($this->input->method() == 'post') {
-            $this->form_validation->set_rules('username', 'Username / NIK', 'required|trim');
-            $this->form_validation->set_rules('nik', 'NIK', 'required|trim');
+    private function _kirimTautanReset()
+    {
+        if (!$this->_csrfValid()) {
+            $this->session->set_flashdata('error', 'Sesi formulir kedaluwarsa. Silakan coba lagi.');
+            return;
+        }
+        if ($this->_secret() === '') {
+            $this->session->set_flashdata('error', 'Fitur reset password belum dikonfigurasi. Hubungi administrator.');
+            return;
+        }
+        $identitas = trim((string) $this->input->post('identitas', TRUE));
+        if ($identitas === '' || strlen($identitas) > 150) {
+            $this->session->set_flashdata('error', 'Username, email, atau NIK wajib diisi.');
+            return;
+        }
+        if ($this->_terlaluBanyak('ip_' . $this->input->ip_address()) || $this->_terlaluBanyak('id_' . strtolower($identitas))) {
+            $this->session->set_flashdata('error', 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.');
+            return;
+        }
 
-            if ($this->form_validation->run() == FALSE) {
-                $this->load->view('auth/forgot', $data);
-                return;
-            }
-
-            $identifier = $this->input->post('username', TRUE);
-            $nik = $this->input->post('nik', TRUE);
-            $user = $this->auth->getUserForPasswordReset($identifier, $nik);
-
-            if ($user) {
-                $newPassword = substr(str_shuffle('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'), 0, 8);
-                $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
-
-                if ($this->auth->resetPassword($user['id_user'], $hashedPassword)) {
-                    $data['temporary_password'] = $newPassword;
-                    $data['reset_user'] = $user;
-                    $this->session->set_flashdata('flash', 'Password berhasil direset.');
-                } else {
-                    $this->session->set_flashdata('error', 'Password gagal direset. Silakan coba lagi.');
+        $akun = $this->auth->cariAkunReset($identitas);
+        if ($akun && !empty($akun['email']) && filter_var($akun['email'], FILTER_VALIDATE_EMAIL)) {
+            $link = base_url('Auth/ResetPassword?t=' . rawurlencode($this->_buatToken($akun)));
+            if (!$this->_emailReset($akun, $link)) {
+                log_message('error', 'Reset password: email gagal dikirim untuk akun ' . $akun['tipe'] . '#' . $akun['id']);
+                if (ENVIRONMENT === 'development') {
+                    log_message('error', '[DEV] Tautan reset ' . $akun['tipe'] . '#' . $akun['id'] . ': ' . $link);
                 }
-            } else {
-                $this->session->set_flashdata('error', 'Username/NIK tidak cocok dengan data user.');
+            }
+        } elseif ($akun) {
+            log_message('error', 'Reset password: akun ' . $akun['tipe'] . '#' . $akun['id'] . ' tidak punya email valid.');
+        }
+        // Pesan generik: tidak membocorkan apakah akun ada.
+        $this->session->set_flashdata('flash', 'Jika akun terdaftar dan memiliki email, tautan reset telah dikirim. Periksa kotak masuk Anda.');
+    }
+
+    public function ResetPassword()
+    {
+        $token = (string) ($this->input->method() === 'post' ? $this->input->post('t') : $this->input->get('t'));
+        $akun = $this->_cekToken($token);
+        if (!$akun) {
+            $this->session->set_flashdata('error', 'Tautan reset tidak valid atau sudah kedaluwarsa.');
+            redirect('Auth/ForgotPassword');
+        }
+
+        $data['judul']  = 'Atur Password Baru';
+        $data['token']  = $token;
+        $data['akun']   = $akun;
+        $data['errors'] = [];
+
+        if ($this->input->method() === 'post') {
+            $pw  = (string) $this->input->post('password', FALSE);
+            $pw2 = (string) $this->input->post('password_confirm', FALSE);
+            if (!$this->_csrfValid()) {
+                $data['errors'][] = 'Sesi formulir kedaluwarsa. Silakan coba lagi.';
+            }
+            if (strlen($pw) < 8 || !preg_match('/[A-Za-z]/', $pw) || !preg_match('/\d/', $pw)) {
+                $data['errors'][] = 'Password minimal 8 karakter dan mengandung huruf serta angka.';
+            }
+            if ($pw !== $pw2) {
+                $data['errors'][] = 'Konfirmasi password tidak sama.';
+            }
+            if (!$data['errors']) {
+                $this->auth->simpanPassword($akun['tipe'], $akun['id'], password_hash($pw, PASSWORD_DEFAULT));
+                $this->session->set_flashdata('flash', 'Password berhasil diperbarui. Silakan masuk.');
+                redirect('Auth');
             }
         }
-    
-        $this->load->view('auth/forgot', $data);
+        $data['csrf'] = $this->_csrfToken();
+        $this->load->view('auth/reset', $data);
+    }
+
+    /* ---------- helper reset ---------- */
+
+    private function _secret()
+    {
+        $s = (string) getenv('HSEO_RESET_SECRET');
+        if ($s === '') {
+            $this->config->load('hseo_secret', TRUE, TRUE);
+            $s = (string) $this->config->item('reset_secret', 'hseo_secret');
+        }
+        return strlen($s) >= 32 ? $s : '';
+    }
+
+    private function _b64($s) { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
+    private function _unb64($s) { return base64_decode(strtr($s, '-_', '+/')); }
+
+    private function _buatToken(array $akun)
+    {
+        $payload = $this->_b64(json_encode(['k' => $akun['tipe'], 'i' => (int) $akun['id'], 'e' => time() + self::RESET_TTL]));
+        return $payload . '.' . $this->_b64(hash_hmac('sha256', $payload . '|' . $akun['password'], $this->_secret(), true));
+    }
+
+    private function _cekToken($token)
+    {
+        if ($this->_secret() === '' || !preg_match('/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/', $token)) {
+            return null;
+        }
+        list($payload, $sig) = explode('.', $token, 2);
+        $d = json_decode((string) $this->_unb64($payload), true);
+        if (!is_array($d) || empty($d['k']) || empty($d['i']) || empty($d['e']) || (int) $d['e'] < time()) {
+            return null;
+        }
+        $akun = $this->auth->akunById($d['k'], $d['i']);
+        if (!$akun) {
+            return null;
+        }
+        $expect = $this->_b64(hash_hmac('sha256', $payload . '|' . $akun['password'], $this->_secret(), true));
+        return hash_equals($expect, $sig) ? $akun : null;
+    }
+
+    private function _emailReset(array $akun, $link)
+    {
+        $this->load->library('email');
+        $web  = $this->db->get('tab_konfig')->row_array();
+        $nama = !empty($web['nama_web']) ? $web['nama_web'] : 'HSEO';
+        $from = !empty($web['email_web']) ? $web['email_web'] : 'no-reply@localhost';
+        $this->email->clear(true);
+        $this->email->from($from, $nama);
+        $this->email->to($akun['email']);
+        $this->email->subject('Reset password akun ' . $nama);
+        $this->email->message('<p>Halo ' . html_escape($akun['nama']) . ',</p>'
+            . '<p>Kami menerima permintaan reset password untuk akun <b>' . html_escape($akun['username']) . '</b>.</p>'
+            . '<p><a href="' . html_escape($link) . '">Atur password baru</a> (berlaku ' . (self::RESET_TTL / 60) . ' menit, sekali pakai).</p>'
+            . '<p>Jika Anda tidak meminta reset, abaikan email ini; password Anda tidak berubah.</p>');
+        return (bool) @$this->email->send(false);
+    }
+
+    /** Rate limit sederhana berbasis file cache (application/cache). */
+    private function _terlaluBanyak($kunci)
+    {
+        $this->load->driver('cache', ['adapter' => 'file']);
+        $k = 'hx_reset_' . hash('sha256', $kunci);
+        $n = (int) $this->cache->get($k);
+        if ($n >= self::RESET_MAX) {
+            return true;
+        }
+        $this->cache->save($k, $n + 1, self::RESET_WINDOW);
+        return false;
+    }
+
+    /** CSRF per sesi khusus form reset (csrf global CI masih nonaktif karena form legacy). */
+    private function _csrfToken()
+    {
+        $t = $this->session->userdata('hx_reset_csrf');
+        if (!$t) {
+            $t = bin2hex(random_bytes(32));
+            $this->session->set_userdata('hx_reset_csrf', $t);
+        }
+        return $t;
+    }
+
+    private function _csrfValid()
+    {
+        $t = (string) $this->session->userdata('hx_reset_csrf');
+        $p = (string) $this->input->post('hx_csrf');
+        return $t !== '' && $p !== '' && hash_equals($t, $p);
     }
 }

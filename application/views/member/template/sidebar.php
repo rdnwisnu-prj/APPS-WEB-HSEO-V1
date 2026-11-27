@@ -48,12 +48,6 @@
             </a>
         </li>
 
-        <li class="menu-item <?= $this->uri->segment(2) == 'Agenda' ? 'active' : '' ?>">
-            <a href="<?php echo base_url(); ?>Member/Agenda" class="menu-link">
-                <i class="menu-icon tf-icons ti ti-calendar-event"></i>
-                <div data-i18n="Agenda">Agenda</div>
-            </a>
-        </li>
 
         <li class="menu-item <?= $this->uri->segment(2) == 'Produk' ? 'active' : '' ?>"
             <?= $this->session->userdata('is_member') == 0 ? 'data-require-membership="true"' : '' ?>>

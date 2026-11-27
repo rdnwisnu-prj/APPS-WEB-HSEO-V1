@@ -1,94 +1,87 @@
-<header class="tc-about-header">
-    <div class="container">
-        <div class="content">
-            <div class="title">
-                <h2> Artikel </h2>
-            </div>
-            <div class="links">
-                <a href="<?= base_url()?>"> Beranda </a>
-                <span class="icon"> <i class="la la-angle-right"></i> </span>
-                <a href="<?= base_url()?>Artikel"> Artikel </a>
-            </div>
+<?php
+$q = function ($extra) use ($keyword, $kat_aktif) {
+    $p = array_filter(array_merge(['kategori' => $kat_aktif ?: null, 'keyword' => $keyword !== '' ? $keyword : null], $extra), function ($v) { return $v !== null && $v !== '' && $v !== 0; });
+    return base_url('Artikel') . ($p ? '?' . http_build_query($p) : '');
+};
+$link = function ($a) { return base_url('Artikel/Detail/' . (int) $a['id_artikel']); };
+$tgl = function ($a) { return tgl_pendek($a['tgl_pub_artikel'] ?? ''); };
+$featured = ($page === 1 && $keyword === '' && !$kat_aktif && $artikel) ? array_shift($artikel) : null;
+?>
+<section class="hx-section" style="padding-top:56px">
+    <div class="hx-container">
+        <div class="hx-art-tools">
+            <nav class="hx-chips" aria-label="Kategori artikel">
+                <a href="<?= base_url('Artikel') . ($keyword !== '' ? '?keyword=' . rawurlencode($keyword) : '') ?>" class="<?= $kat_aktif ? '' : 'on' ?>" <?= $kat_aktif ? '' : 'aria-current="page"' ?>>Semua</a>
+                <?php foreach ($kategori as $k) : $on = (int) $k['id_kategori'] === $kat_aktif; ?>
+                    <a href="<?= $q(['kategori' => (int) $k['id_kategori'], 'page' => null]) ?>" class="<?= $on ? 'on' : '' ?>" <?= $on ? 'aria-current="page"' : '' ?>><?= html_escape($k['nama_kategori']) ?> <small><?= (int) $k['jumlah'] ?></small></a>
+                <?php endforeach; ?>
+            </nav>
+            <form class="hx-search" action="<?= base_url('Artikel') ?>" method="get" role="search">
+                <?php if ($kat_aktif) : ?><input type="hidden" name="kategori" value="<?= (int) $kat_aktif ?>"><?php endif; ?>
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <label for="art-q" class="sr-only">Cari artikel</label>
+                <input id="art-q" type="search" name="keyword" placeholder="Cari artikel…" value="<?= html_escape($keyword) ?>">
+                <button type="submit">Cari</button>
+            </form>
         </div>
+
+        <?php if ($keyword !== '' || $kat_aktif) : ?>
+            <p style="color:var(--muted);margin:-12px 0 28px" aria-live="polite"><?= (int) $total ?> artikel ditemukan<?= $keyword !== '' ? ' untuk “<b style="color:var(--ink)">' . html_escape($keyword) . '</b>”' : '' ?>. <a href="<?= base_url('Artikel') ?>">Reset filter</a></p>
+        <?php endif; ?>
+
+        <?php if ($featured) : ?>
+            <a class="hx-feat" href="<?= $link($featured) ?>">
+                <div class="img"><img src="<?= artikel_img($featured, 'banner') ?>" alt="" loading="eager"></div>
+                <div>
+                    <span class="hx-kat"><?= html_escape($featured['nama_kategori'] ?: 'Artikel') ?></span>
+                    <h2><?= html_escape($featured['judul_artikel']) ?></h2>
+                    <p><?= html_escape(artikel_ringkas($featured['konten_artikel'], 220)) ?></p>
+                    <div class="hx-ameta"><span><i class="far fa-calendar"></i><?= $tgl($featured) ?></span><?php if (!empty($featured['nama'])) : ?><span><i class="far fa-user"></i><?= html_escape($featured['nama']) ?></span><?php endif; ?><span><i class="far fa-clock"></i><?= waktu_baca($featured['konten_artikel']) ?> menit baca</span></div>
+                </div>
+            </a>
+        <?php endif; ?>
+
+        <?php if ($artikel) : ?>
+            <div class="hx-agrid">
+                <?php foreach ($artikel as $a) : ?>
+                    <a class="hx-acard" href="<?= $link($a) ?>">
+                        <div class="img"><img src="<?= artikel_img($a) ?>" alt="" loading="lazy"></div>
+                        <span class="hx-kat"><?= html_escape($a['nama_kategori'] ?: 'Artikel') ?></span>
+                        <h3><?= html_escape($a['judul_artikel']) ?></h3>
+                        <p><?= html_escape(artikel_ringkas($a['konten_artikel'], 130)) ?></p>
+                        <div class="hx-ameta"><span><i class="far fa-calendar"></i><?= $tgl($a) ?></span><span><i class="far fa-clock"></i><?= waktu_baca($a['konten_artikel']) ?> mnt</span></div>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        <?php elseif (!$featured) : ?>
+            <div class="hx-empty">
+                <i class="far fa-newspaper" aria-hidden="true"></i>
+                <?php if ($keyword !== '' || $kat_aktif) : ?>
+                    <p>Tidak ada artikel yang cocok dengan pencarian Anda. Coba kata kunci lain atau lihat semua artikel.</p>
+                    <a class="hx-btn outline sm" href="<?= base_url('Artikel') ?>">Lihat semua artikel</a>
+                <?php else : ?>
+                    <p>Belum ada artikel yang dipublikasikan. Sementara itu, jelajahi program pelatihan kami.</p>
+                    <a class="hx-btn outline sm" href="<?= base_url('training') ?>">Lihat pelatihan</a>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($pages > 1) : ?>
+            <nav class="hx-pager" aria-label="Halaman artikel">
+                <?php if ($page > 1) : ?><a href="<?= $q(['page' => $page - 1]) ?>" aria-label="Halaman sebelumnya"><i class="fas fa-chevron-left"></i></a><?php endif; ?>
+                <?php for ($i = 1; $i <= $pages; $i++) : if ($i === 1 || $i === $pages || abs($i - $page) <= 1) : ?>
+                    <?= $i === $page ? '<span class="on" aria-current="page">' . $i . '</span>' : '<a href="' . $q(['page' => $i > 1 ? $i : null]) . '">' . $i . '</a>' ?>
+                <?php elseif (abs($i - $page) === 2) : ?><span aria-hidden="true">…</span><?php endif; endfor; ?>
+                <?php if ($page < $pages) : ?><a href="<?= $q(['page' => $page + 1]) ?>" aria-label="Halaman berikutnya"><i class="fas fa-chevron-right"></i></a><?php endif; ?>
+            </nav>
+        <?php endif; ?>
+
+        <?php if (!empty($iklan_kecil)) : ?>
+            <aside class="hx-ads" aria-label="Sponsor" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:64px">
+                <?php foreach ($iklan_kecil as $iklan) : ?>
+                    <a href="<?= html_escape($iklan->link_ads) ?>" target="_blank" rel="noopener sponsored"><img src="<?= base_url('uploads/img/iklan/' . rawurlencode($iklan->img_ads)) ?>" alt="Iklan sponsor" loading="lazy"></a>
+                <?php endforeach; ?>
+            </aside>
+        <?php endif; ?>
     </div>
-</header>
-
-<main>
-
-    <section class="posts bg-f8f8f8 pb-80 pt-80">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-9">
-                    <div class="mb-30">
-                        <div class="row text-uppercase fsz-14px mb-20">
-                            <div class="col-lg-6">
-                                <h5> Artikel </h5>
-                            </div>
-                        </div>
-                        <div class="tc-post-list-style3">
-                            <div class="items" id="artikel-container">
-                                <?php if (empty($artikel)) : ?>
-                                <p class="text-center">Artikel tidak ditemukan.</p>
-                                <?php endif; ?>
-                            </div>
-                            <div class="pagination style-1 color-main justify-content-center mt-60"
-                                id="pagination-container">
-                                <!-- Pagination akan di-generate oleh JavaScript -->
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-                <div class="col-lg-3">
-                    <div class="p-30 radius-7 border bg-white mb-30">
-                        <h6 class="fsz-14px text-uppercase mb-20"> Cari </h6>
-                        <form action="<?php echo base_url('Artikel'); ?>" method="get">
-                            <div class="input-group">
-                                <input type="text" name="keyword" class="form-control" placeholder="Cari artikel..."
-                                    value="<?php echo $this->input->get('keyword'); ?>">
-                                <button class="btn btn-outline-success" type="submit" id="button-addon2"> Cari </button>
-                            </div>
-                        </form>
-                    </div>
-
-
-                    <div class="p-30 radius-7 border bg-white mb-30">
-                        <p class="fsz-14px text-uppercase mb-20"> berita terakhir </p>
-
-                        <?php foreach (array_slice($artikel, 0, 5) as $item): ?>
-                        <a href="<?php echo base_url('Artikel/Detail/' . $item['id_artikel']); ?>" class="d-flex my-3">
-                            <span class="icon-6 rounded-circle bg-dark me-3 flex-shrink-0 op-4 mt-10"></span>
-                            <h6 class="fsz-16px">
-                                <?= $item['judul_artikel'] ?>
-                            </h6>
-                        </a>
-                        <?php endforeach; ?>
-                    </div>
-
-                    <div class="tc-widget-tags-style10 p-30 bg-white radius-7 border mt-10 mb-30">
-                        <h6 class="color-000 text-uppercase mb-20"> Kategori </h6>
-                        <div class="tags-content">
-                            <?php foreach ($artikel as $item): ?>
-                            <a href="#"><?= $item['nama_kategori'] ?></a>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-
-                    <div class="tc-widget-survey-style10 radius-7 border">
-                        <?php if (!empty($iklan_kecil)): ?>
-                        <?php foreach ($iklan_kecil as $iklan): ?>
-                        <a href="<?php echo $iklan->link_ads; ?>" class="img" target="_blank">
-                            <img src="<?php echo base_url('uploads/img/iklan/' . $iklan->img_ads); ?>" alt="">
-                        </a>
-                        <?php endforeach; ?>
-                        <?php else: ?>
-                        <p>Tidak ada iklan yang tersedia.</p>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </section>
-
-</main>
+</section>

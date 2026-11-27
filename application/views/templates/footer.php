@@ -37,7 +37,9 @@ var globalChartData = <?php echo isset($chart_data) && !empty($chart_data) ? jso
 <script src="<?= base_url()?>assets/template/crms/assets/plugins/apexchart/apexcharts.min.js"></script>
 <script src="<?= base_url()?>assets/template/crms/assets/plugins/apexchart/chart-data.js"></script>
 <script src="<?= base_url()?>assets/template/crms/assets/plugins/peity/jquery.peity.min.js"></script>
-<script src="<?= base_url()?>assets/template/crms/assets/plugins/peity/chart-data.js"></script>
+<script
+    src="<?= base_url()?>assets/template/crms/assets/plugins/peity/chart-data.js?v=<?= filemtime(FCPATH . 'assets/template/crms/assets/plugins/peity/chart-data.js') ?>">
+</script>
 <script src="<?= base_url()?>assets/template/crms/assets/plugins/simplebar/simplebar.min.js"></script>
 <script src="<?= base_url()?>assets/template/crms/assets/js/script.js"></script>
 
@@ -56,15 +58,9 @@ var globalChartData = <?php echo isset($chart_data) && !empty($chart_data) ? jso
 <script src="<?= base_url()?>assets/template/crms/assets/plugins/quill/quill.min.js"></script>
 
 <script src="<?= base_url()?>assets/template/crms/assets/plugins/fullcalendar/index.global.min.js"></script>
-
-
-<script src="<?= base_url()?>assets/js/datatable.js?v=<?= filemtime(FCPATH . 'assets/js/datatable.js'); ?>"></script>
-<script src="<?= base_url()?>assets/js/proses.js"></script>
-<script src="<?= base_url()?>assets/js/folder-file.js"></script>
-<script src="<?= base_url()?>assets/js/style.js"></script>
-<script src="<?= base_url()?>assets/js/role.js?v=20261013001120"></script>
-<script src="<?= base_url() ?>assets/js/login.js"></script>
-
+<script>window.HX_ADMIN_TOAST = true; // panel admin: toast gaya halaman login</script>
+<script src="<?= base_url()?>assets/js/proses.js?v=<?= filemtime(FCPATH . 'assets/js/proses.js') ?>"></script>
+<script src="<?= base_url()?>assets/js/datatable.js?v=<?= filemtime(FCPATH . 'assets/js/datatable.js') ?>"></script>
 <script src="<?= base_url()?>assets/template/crms/assets/js/rocket-loader.min.js"
     data-cf-settings="90886fd62dc9050a5268cf8d-|49" defer></script>
 

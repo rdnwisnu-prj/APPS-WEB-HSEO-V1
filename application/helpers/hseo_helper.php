@@ -271,3 +271,74 @@ if (!function_exists('kirim_berkas_privat')) {
         exit;
     }
 }
+
+if (!function_exists('artikel_img')) {
+    /** URL gambar artikel ('photo' | 'banner') dengan fallback ke jenis lain lalu placeholder. */
+    function artikel_img($a, $jenis = 'photo')
+    {
+        $urut = $jenis === 'banner' ? ['banner' => 'banner_artikel', 'photo' => 'photo_artikel'] : ['photo' => 'photo_artikel', 'banner' => 'banner_artikel'];
+        foreach ($urut as $folder => $kolom) {
+            $f = isset($a[$kolom]) ? basename((string) $a[$kolom]) : '';
+            if ($f !== '' && is_file(FCPATH . 'uploads/img/artikel/' . $folder . '/' . $f)) {
+                return base_url('uploads/img/artikel/' . $folder . '/' . rawurlencode($f));
+            }
+        }
+        return base_url('assets/hseo/img/placeholder.svg');
+    }
+}
+
+if (!function_exists('artikel_ringkas')) {
+    /** Ringkasan teks polos dari konten HTML. */
+    function artikel_ringkas($html, $max = 160)
+    {
+        $t = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $html), ENT_QUOTES, 'UTF-8')));
+        return mb_strlen($t) > $max ? rtrim(mb_substr($t, 0, $max)) . '…' : $t;
+    }
+}
+
+if (!function_exists('waktu_baca')) {
+    function waktu_baca($html)
+    {
+        $n = str_word_count(strip_tags((string) $html));
+        return max(1, (int) ceil($n / 200));
+    }
+}
+
+if (!function_exists('hx_favicon')) {
+    /** Tag favicon HSEO (satu sumber untuk situs, admin, dan auth). */
+    function hx_favicon()
+    {
+        $b = base_url('assets/hseo/favicon/');
+        return '<link rel="icon" href="' . $b . 'favicon.ico" sizes="48x48">'
+            . '<link rel="icon" type="image/png" sizes="32x32" href="' . $b . 'icon-32.png">'
+            . '<link rel="icon" type="image/png" sizes="192x192" href="' . $b . 'icon-192.png">'
+            . '<link rel="apple-touch-icon" href="' . $b . 'apple-touch-icon.png">'
+            . '<link rel="manifest" href="' . $b . 'site.webmanifest">'
+            . '<meta name="theme-color" content="#0b2545">';
+    }
+}
+
+if (!function_exists('seo_bersih')) {
+    /** Teks polos satu baris untuk field SEO (tanpa HTML/JS). */
+    function seo_bersih($v)
+    {
+        return trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $v), ENT_QUOTES, 'UTF-8')));
+    }
+}
+
+if (!function_exists('seo_meta')) {
+    /**
+     * Metadata halaman detail: SEO konten -> fallback konten -> meta halaman/global.
+     * $row memakai kolom title/meta_keyword/meta_desc. $global: ['title','meta_keyword','meta_desc'].
+     */
+    function seo_meta(array $row, $judul, $teks, array $global)
+    {
+        $s = function ($k) use ($row) { return seo_bersih($row[$k] ?? ''); };
+        $desc = $s('meta_desc') ?: artikel_ringkas($teks, 160);
+        return [
+            'title'        => $s('title') ?: trim(seo_bersih($judul) . (!empty($global['title']) ? ' | ' . $global['title'] : '')),
+            'meta_keyword' => $s('meta_keyword') ?: (string) ($global['meta_keyword'] ?? ''),
+            'meta_desc'    => $desc !== '' ? $desc : (string) ($global['meta_desc'] ?? ''),
+        ];
+    }
+}

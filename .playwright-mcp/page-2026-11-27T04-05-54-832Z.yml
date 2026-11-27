@@ -1,0 +1,34 @@
+- generic [ref=f1e1]:
+  - main [ref=f1e2]:
+    - complementary "Tentang HSEO" [ref=f1e3]:
+      - img "HSEO" [ref=f1e5]
+      - generic [ref=f1e6]:
+        - paragraph [ref=f1e7]: Panel Administrasi
+        - heading "Kelola pelatihan K3 dan keselamatan kerja dalam satu tempat." [level=1] [ref=f1e8]
+        - paragraph [ref=f1e9]: Atur jadwal, peserta, sertifikat, dan konten situs HSEO dengan rapi dan terpusat.
+    - generic [ref=f1e11]:
+      - link "Kembali ke situs" [ref=f1e12] [cursor=pointer]:
+        - /url: http://hseo.local:8000/
+        - generic [aria-hidden] [ref=f1e13]: 
+        - text: Kembali ke situs
+      - heading "Masuk ke akun Anda" [level=2] [ref=f1e14]
+      - paragraph [ref=f1e15]: Gunakan akun admin untuk melanjutkan.
+      - generic [ref=f1e16]:
+        - generic [ref=f1e17]:
+          - generic [ref=f1e18]: Username atau Email
+          - textbox "Username atau Email" [active] [ref=f1e19]:
+            - /placeholder: Masukkan username atau email
+        - generic [ref=f1e20]:
+          - generic [ref=f1e21]:
+            - generic [ref=f1e22]: Password
+            - link "Lupa password?" [ref=f1e23] [cursor=pointer]:
+              - /url: http://hseo.local:8000/Auth/ForgotPassword
+          - generic [ref=f1e24]:
+            - textbox "Password" [ref=f1e25]:
+              - /placeholder: Masukkan password
+            - button "Tampilkan password" [ref=f1e26] [cursor=pointer]:
+              - generic [aria-hidden] [ref=f1e27]: 
+        - button "Masuk" [ref=f1e28] [cursor=pointer]
+  - alert [ref=f1e30]:
+    - heading "Akun Tidak Ditemukan!" [level=2] [ref=f1e35]
+    - text: "!"

@@ -54,7 +54,6 @@ $route['404_override'] = '';
 $route['translate_uri_dashes'] = FALSE;
 
 
-$route['Admin/Foto/(:any)/store'] = 'Admin/Foto/store/$1';
 
 // Halaman publik training (kategori didaftar sebelum (:any))
 $route['training'] = 'Training/index';
@@ -72,6 +71,7 @@ $route['daftar/submit'] = 'Daftar/submit';
 $route['daftar/sukses/(:any)'] = 'Daftar/sukses/$1';
 $route['tentang-kami'] = 'About/index';
 $route['kontak'] = 'Kontak/index';
+$route['dokumentasi'] = 'Dokumentasi/index';
+$route['dokumentasi/detail/(:num)'] = 'Dokumentasi/detail/$1';
 
 
-// $route['Admin/Galeri/(:any)/editsubmenu/(:num)'] = 'Admin/Galeri/editsubmenu/$1/$2';

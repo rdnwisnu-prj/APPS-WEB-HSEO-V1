@@ -64,6 +64,7 @@ class Kategori extends CI_Controller
 
     public function destroyKategori($id)
     {
+        if ($this->input->method() !== 'post') { show_error('Metode tidak diizinkan', 405); }
         $this->Kategori_model->deleteData($id);
         $this->session->set_flashdata('flash', 'Data Kategori berhasil dihapus');
         redirect('Admin/Kategori');

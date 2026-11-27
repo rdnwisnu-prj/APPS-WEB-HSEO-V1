@@ -127,6 +127,7 @@ class Pengurus extends CI_Controller
 
     public function destroy($id)
     {
+        if ($this->input->method() !== 'post') { show_error('Metode tidak diizinkan', 405); }
         $this->Pengurus_model->deleteData($id);
         $this->session->set_flashdata('success', 'Data Pengurus berhasil dihapus');
         redirect('Admin/Pengurus');

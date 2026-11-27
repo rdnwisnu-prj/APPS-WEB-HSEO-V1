@@ -69,10 +69,6 @@
                                     class="ti ti-forms ti-sm me-1_5"></i>Form Member</a>
                         </li>
 
-                        <li class="nav-item">
-                            <a class="nav-link fs-7" href="<?php echo base_url(); ?>Member/Agenda"><i
-                                    class="ti ti-calendar-event ti-sm me-1_5"></i>Agenda</a>
-                        </li>
                     </ul>
                 </div>
                 <!--/ User Pills -->

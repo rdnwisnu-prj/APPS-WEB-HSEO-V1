@@ -1,70 +1,160 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Role extends Admin_Konten_Controller
+/** Manajemen role & matriks akses menu (implementasi dari Setting/Role). */
+class Role extends Admin_Controller
 {
-    protected $key = 'role';
-    protected $judul = 'Manajemen Role / Akses';
-    protected $cols = [['ID', 'id_role'], ['Nama Role', 'nama_role']];
-    protected $rowLinks = [['Atur Akses Menu', 'Admin/Role/akses/{id}', 'ti-shield-lock']];
-    protected $rules = [['nama_role', 'Nama role', 'required|max_length[100]']];
+    const SUPERADMIN = 1;
 
     public function __construct()
     {
         parent::__construct();
-        $this->fields = [['nama_role', 'Nama role', 'input', ['required' => 1]]];
+        $this->load->model('Role_model', 'role');
     }
 
-    public function delete($id = 0)
+    private function json($data)
+    {
+        $this->output->set_content_type('application/json')->set_output(json_encode($data));
+    }
+
+    public function index()
+    {
+        $this->shell('admin_v2/setting/role', [
+            'title'     => 'Admin HSEO | Setting Role',
+            'header'    => 'Setting & Report',
+            'subheader' => 'Role & Access',
+            'roles'     => $this->role->getData(),
+        ]);
+    }
+
+    public function store()
     {
         $this->postOnly();
-        if ((int) $id === 1) {
+        $this->form_validation->set_rules('nama_role', 'Nama Role', 'required|max_length[100]');
+        if ($this->form_validation->run() === false) {
+            return $this->json(['status' => 'error', 'message' => strip_tags(validation_errors())]);
+        }
+        $this->role->storeData(['nama_role' => $this->input->post('nama_role', true)]);
+        $this->json(['status' => 'success', 'message' => 'Data berhasil ditambahkan']);
+    }
+
+    public function update()
+    {
+        $this->postOnly();
+        $id_role = (int) $this->input->post('id_role');
+        if (!$this->role->getRoleById($id_role)) {
+            show_404();
+        }
+        $this->form_validation->set_rules('nama_role', 'Nama Role', 'required|max_length[100]');
+        if ($this->form_validation->run() === false) {
+            $this->session->set_flashdata('error', strip_tags(validation_errors()));
+        } else {
+            $this->role->updateData($id_role, ['nama_role' => $this->input->post('nama_role', true)]);
+            $this->session->set_flashdata('flash', 'Diperbarui');
+        }
+        redirect('Admin/Role');
+    }
+
+    public function getRoleById($id_role = 0)
+    {
+        $this->json($this->role->getRoleById((int) $id_role));
+    }
+
+    public function destroy($id_role = 0)
+    {
+        $this->postOnly();
+        $id_role = (int) $id_role;
+        if ($id_role === self::SUPERADMIN) {
             return $this->back('Admin/Role', null, 'Role Superadmin tidak boleh dihapus.');
         }
-        if ($this->db->where('role_id', (int) $id)->count_all_results('tab_user') > 0) {
+        if ($this->db->where('role_id', $id_role)->count_all_results('tab_user') > 0) {
             return $this->back('Admin/Role', null, 'Role masih dipakai user.');
         }
-        $this->db->delete('tab_access', ['role_id' => (int) $id]);
-        parent::delete($id);
+        $this->db->trans_start();
+        $this->db->delete('tab_access', ['role_id' => $id_role]);
+        $this->role->deleteData($id_role);
+        $this->db->trans_complete();
+        $this->session->set_flashdata('flash', 'Dihapus');
+        redirect('Admin/Role');
     }
 
-    /** Matriks akses menu per role. */
-    public function akses($id = 0)
+    /** Daftar menu/submenu beserta status akses role (dipakai panel Access). */
+    public function getMenuAccess($role_id = 0)
     {
-        $role = $this->Konten_model->find('role', $id);
-        if (!$role) {
-            show_404();
+        $role_id = (int) $role_id;
+        $rows = $this->db->get_where('tab_access', ['role_id' => $role_id, 'access' => 1])->result_array();
+        $menuOk = [];
+        $subOk = [];
+        foreach ($rows as $r) {
+            $menuOk[(int) $r['menu_access']] = true;
+            foreach (explode(',', (string) $r['submenu_access']) as $s) {
+                if ((int) $s) {
+                    $subOk[(int) $s] = true;
+                }
+            }
         }
-        $granted = array_column($this->db->get_where('tab_access', ['role_id' => (int) $id, 'access' => 1])->result_array(), 'menu_access');
-        $data = [
-            'role' => $role,
-            'menus' => $this->db->order_by('order_menu')->get('tab_menu')->result_array(),
-            'granted' => array_map('intval', $granted),
-            'locked' => (int) $id === 1,
-        ];
-        $data['page_actions'] = '<a class="btn btn-outline-light border" href="' . base_url('Admin/Role') . '">Kembali</a>';
-        $this->page('admin_v2/role/akses', $data, 'Akses: ' . $role['nama_role']);
+
+        $out = [];
+        foreach ($this->db->order_by('order_menu')->get('tab_menu')->result_array() as $menu) {
+            $item = [
+                'menu_id'     => (int) $menu['id_menu'],
+                'menu_header' => $menu['header'],
+                'menu_name'   => $menu['nama_menu'],
+                'submenus'    => [],
+            ];
+            $subs = $this->db->order_by('order_submenu')->get_where('tab_submenu', ['menu_id' => $menu['id_menu']])->result_array();
+            foreach ($subs as $s) {
+                $item['submenus'][] = [
+                    'submenu_id'   => (int) $s['id_submenu'],
+                    'submenu_name' => $s['nama_submenu'],
+                    'has_access'   => isset($subOk[(int) $s['id_submenu']]),
+                ];
+            }
+            if (!$subs) {
+                $item['has_access'] = isset($menuOk[(int) $menu['id_menu']]);
+            }
+            $out[] = $item;
+        }
+        $this->json($out);
     }
 
-    public function akses_save($id = 0)
+    /** Simpan ulang akses role: satu baris per menu (tanpa submenu) atau per submenu. */
+    public function saveAccess()
     {
         $this->postOnly();
-        $id = (int) $id;
-        if ($id === 1) {
-            return $this->back('Admin/Role', null, 'Akses Superadmin tidak dapat diubah.');
+        $role_id = (int) $this->input->post('role_id');
+        if ($role_id === self::SUPERADMIN) {
+            return $this->json(['status' => 'error', 'message' => 'Akses Superadmin tidak dapat diubah.']);
         }
-        if (!$this->Konten_model->find('role', $id)) {
-            show_404();
+        if ($role_id === (int) $this->session->userdata('role_id')) {
+            return $this->json(['status' => 'error', 'message' => 'Tidak dapat mengubah akses role sendiri.']);
         }
-        $ids = array_map('intval', (array) $this->input->post('menu'));
-        $valid = array_column($this->db->select('id_menu')->get('tab_menu')->result_array(), 'id_menu');
+        if (!$this->role->getRoleById($role_id)) {
+            return $this->json(['status' => 'error', 'message' => 'Role tidak ditemukan.']);
+        }
+
+        $validMenu = array_flip(array_map('intval', array_column($this->db->select('id_menu')->get('tab_menu')->result_array(), 'id_menu')));
+        $subParent = array_map('intval', array_column($this->db->select('id_submenu, menu_id')->get('tab_submenu')->result_array(), 'menu_id', 'id_submenu'));
+
+        $rows = [];
+        foreach ((array) $this->input->post('access_data') as $a) {
+            $m = (int) ($a['menu_id'] ?? 0);
+            $s = (int) ($a['submenu_id'] ?? 0);
+            if (!isset($validMenu[$m]) || ($s && ($subParent[$s] ?? 0) !== $m)) {
+                continue;
+            }
+            $rows[$m . '-' . $s] = ['role_id' => $role_id, 'menu_access' => $m, 'submenu_access' => $s, 'access' => 1];
+        }
+
         $this->db->trans_start();
-        $this->db->delete('tab_access', ['role_id' => $id]);
-        foreach (array_intersect($ids, $valid) as $m) {
-            $sub = array_column($this->db->select('id_submenu')->get_where('tab_submenu', ['menu_id' => $m])->result_array(), 'id_submenu');
-            $this->db->insert('tab_access', ['role_id' => $id, 'menu_access' => $m, 'submenu_access' => implode(',', $sub) ?: 0, 'access' => 1]);
+        $this->db->delete('tab_access', ['role_id' => $role_id]);
+        if ($rows) {
+            $this->db->insert_batch('tab_access', array_values($rows));
         }
         $this->db->trans_complete();
-        $this->back('Admin/Role', 'Akses role disimpan.');
+
+        $this->json($this->db->trans_status()
+            ? ['status' => 'success', 'message' => 'Berhasil Update Access']
+            : ['status' => 'error', 'message' => 'Gagal menyimpan akses.']);
     }
 }

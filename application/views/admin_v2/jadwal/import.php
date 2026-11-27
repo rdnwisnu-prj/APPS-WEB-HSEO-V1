@@ -30,7 +30,7 @@
                 <input type="hidden" name="token" value="<?= html_escape($token) ?>">
                 <div class="mb-2 d-flex gap-2"><button class="btn btn-primary" type="submit">Simpan yang dipilih</button><a class="btn btn-outline-light border" href="<?= base_url('Admin/JadwalImport') ?>">Batal</a>
                     <label class="form-check ms-3 mb-0 align-self-center"><input class="form-check-input" type="checkbox" id="cekSemua" checked> <span class="form-check-label">Pilih semua</span></label></div>
-                <div class="table-responsive" style="max-height:60vh;overflow:auto"><table class="table table-sm table-hover align-middle">
+                <div class="table-responsive" style="max-height:60vh;overflow:auto"><table class="table table-sm table-hover align-middle no-dt">
                     <thead style="position:sticky;top:0;background:#fff"><tr><th></th><th>Pelatihan</th><th>Program</th><th>Tanggal</th><th>Hari</th><th>Harga</th><th>Status</th></tr></thead><tbody>
                     <?php foreach ($entries as $i => $e) : $dup = $e['status_impor'] === 'duplikat'; ?>
                         <tr class="<?= $dup ? 'text-muted' : '' ?>"><td><input class="form-check-input cek" type="checkbox" name="pilih[]" value="<?= $i ?>" <?= $dup ? '' : 'checked' ?>></td>

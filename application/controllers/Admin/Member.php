@@ -87,6 +87,7 @@ class Member extends CI_Controller
 
     public function destroy($id)
     {
+        if ($this->input->method() !== 'post') { show_error('Metode tidak diizinkan', 405); }
         $is_deleted = $this->Profile_model->deleteData($id);
         if ($is_deleted) {
             $this->session->set_flashdata('success', 'Data Pengurus berhasil dihapus');

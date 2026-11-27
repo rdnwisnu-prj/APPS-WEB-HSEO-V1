@@ -19,7 +19,7 @@ class Home extends CI_Controller
         $data['meta_desc'] = $meta->meta_desc;
         $data['konfig'] = $this->Setting_model->getSetting();
         $data['menu_kategori'] = $this->Training_model->getKategori();
-        $data['training_unggulan'] = $this->Training_model->getUnggulan(6);
+        $data['training_unggulan'] = $this->Training_model->getUnggulanPopuler(6);
         $data['jadwal_terdekat'] = $this->Training_model->getJadwalTerdekat(6);
         $data['statistik'] = $this->Konten_model->statistik();
         $data['testimonial'] = $this->Konten_model->testimonialAktif(6);

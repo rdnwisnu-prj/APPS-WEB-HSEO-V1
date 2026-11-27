@@ -165,3 +165,37 @@
   root.addEventListener('mouseenter', function () { clearInterval(timer); }); root.addEventListener('mouseleave', auto);
   auto();
 })();
+
+/* v4: scroll effects (parallax hero, reading progress) */
+(function () {
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var par = [].slice.call(document.querySelectorAll('[data-parallax]'));
+  var fg = [].slice.call(document.querySelectorAll('[data-parallax-fg]'));
+  var prog = document.querySelector('.hx-progress'), post = document.querySelector('.hx-prose');
+  var ticking = false;
+
+  function reset() { if (reduce.matches) par.concat(fg).forEach(function (el) { el.style.transform = ''; el.style.opacity = ''; }); update(); }
+  function update() {
+    ticking = false;
+    var y = window.scrollY;
+    if (!reduce.matches && y < window.innerHeight * 1.2) {
+      par.forEach(function (el) { el.style.transform = 'translate3d(0,' + (y * parseFloat(el.getAttribute('data-parallax'))).toFixed(1) + 'px,0)'; });
+      fg.forEach(function (el) { el.style.transform = 'translate3d(0,' + (y * 0.12).toFixed(1) + 'px,0)'; el.style.opacity = Math.max(0, 1 - y / (window.innerHeight * 0.9)).toFixed(3); });
+    }
+    if (prog && post) { var r = post.getBoundingClientRect(), t = r.height - window.innerHeight * 0.6; prog.style.transform = 'scaleX(' + (t > 0 ? Math.min(1, Math.max(0, -r.top / t)) : 1) + ')'; }
+  }
+  if (par.length || fg.length || prog) {
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    if (reduce.addEventListener) reduce.addEventListener('change', reset); else if (reduce.addListener) reduce.addListener(reset);
+    update();
+  }
+
+  // salin tautan (halaman artikel)
+  var cp = document.querySelector('[data-copy]');
+  if (cp) cp.addEventListener('click', function () {
+    var u = cp.getAttribute('data-copy');
+    var done = function () { if (window.hxToast) window.hxToast('Tautan disalin'); };
+    if (navigator.clipboard) navigator.clipboard.writeText(u).then(done, function () { window.prompt('Salin tautan:', u); });
+    else window.prompt('Salin tautan:', u);
+  });
+})();

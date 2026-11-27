@@ -18,6 +18,9 @@
                 <?php if ($img) { echo f_file($img, 'Gambar', $row[$img] ?? '', $imgFolder); } ?>
                 <?php foreach (($imgExtra ?? []) as $fld => $fol) { echo f_file($fld, ucfirst(str_replace('_', ' ', $fld)), $row[$fld] ?? '', $fol); } ?>
             </div></div>
+        </div>
+        <?php if (!empty($seo)) { echo f_seo_card($row); } ?>
+        <div class="card">
             <div class="card-footer d-flex gap-2">
                 <button class="btn btn-primary" type="submit">Simpan</button>
                 <a class="btn btn-outline-light border" href="<?= base_url('Admin/' . $cls) ?>">Batal</a>

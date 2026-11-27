@@ -14,7 +14,7 @@
     <meta name="description" content="" />
 
     <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="<?php echo base_url(); ?>vendor/newz/assets/img/logo.png" />
+    <?= hx_favicon() ?>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

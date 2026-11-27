@@ -11,6 +11,12 @@ class Training extends Admin_Controller
         $this->load->model('Training_model');
     }
 
+    /** Kolom SEO tab_training ada setelah migrasi 2026_11_seo_dokumentasi.sql dijalankan. */
+    private function seoReady()
+    {
+        return $this->db->field_exists('meta_desc', 'tab_training');
+    }
+
     public function index()
     {
         $data['rows'] = $this->Training_model->adminList();
@@ -26,6 +32,7 @@ class Training extends Admin_Controller
         }
         $data['row'] = $row;
         $data['kategori'] = array_column($this->Training_model->kategoriAll(), 'nama_kategori', 'id_kategori');
+        $data['seo'] = $this->seoReady();
         $this->page('admin_v2/training/form', $data, $id ? 'Ubah Pelatihan' : 'Tambah Pelatihan');
     }
 
@@ -42,6 +49,7 @@ class Training extends Admin_Controller
             $row = $id ? $this->Training_model->getById($id) : [];
             $data['row'] = $row;
             $data['kategori'] = array_column($this->Training_model->kategoriAll(), 'nama_kategori', 'id_kategori');
+            $data['seo'] = $this->seoReady();
             return $this->page('admin_v2/training/form', $data, $id ? 'Ubah Pelatihan' : 'Tambah Pelatihan');
         }
 
@@ -74,14 +82,17 @@ class Training extends Admin_Controller
             'aktif' => (int) $this->input->post('aktif'),
             'urutan' => (int) $this->input->post('urutan'),
         ];
+        if ($this->seoReady()) {
+            $data = array_merge($data, seo_post());
+        }
         if ($gambar) {
             $data['gambar'] = $gambar;
-            if ($old) {
-                hapus_gambar('training', $old['gambar']);
-            }
         }
         $data[$id ? 'updated_by' : 'created_by'] = $this->session->userdata('id_admin');
         $this->Training_model->save($id, $data);
+        if ($gambar && $old) {
+            hapus_gambar('training', $old['gambar']); // setelah DB tersimpan
+        }
         $this->back('Admin/Training', 'Pelatihan disimpan.');
     }
 

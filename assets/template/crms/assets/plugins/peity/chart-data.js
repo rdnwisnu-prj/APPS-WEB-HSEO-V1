@@ -74,7 +74,9 @@ $(function() {
     $(".data-attributes span").peity("donut")
 
     // Evented example.
-    $("select").change(function() {
+    // Dibatasi ke select demo peity: selector global "select" memicu change di semua
+    // dropdown admin (mis. filter Jadwal dengan onchange submit) -> reload tanpa henti.
+    $("select.peity-demo").change(function() {
         var text = $(this).val() + "/" + 5
 		
         $(this)

@@ -31,12 +31,11 @@ class Konten_model extends CI_Model
         'testimonial' => ['tab_testimonial', 'id_testimonial', 'urutan ASC'],
         'statistik' => ['tab_statistik', 'id_statistik', 'urutan ASC'],
         'artikel' => ['tab_artikel_detail', 'id_artikel', 'tgl_pub_artikel DESC, id_artikel DESC'],
-        'galeri' => ['tab_galeri_detail', 'id', 'tgl_galeri DESC, id DESC'],
         'menu' => ['tab_menu', 'id_menu', 'order_menu ASC, id_menu ASC'],
         'submenu' => ['tab_submenu', 'id_submenu', 'menu_id ASC, order_submenu ASC'],
         'role' => ['tab_role', 'id_role', 'id_role ASC'],
         'user' => ['tab_user', 'id_user', 'id_user ASC'],
-        'dokumentasi' => ['tab_training_dokumentasi', 'id_dokumentasi', 'tgl_dokumentasi DESC, id_dokumentasi DESC'],
+        'dokumentasi' => ['tab_galeri_detail', 'id', 'tgl_galeri DESC, id DESC'], // album: master, foto di tab_foto_galeri
     ];
 
     public function all($key)

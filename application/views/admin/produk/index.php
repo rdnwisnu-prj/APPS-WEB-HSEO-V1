@@ -50,7 +50,7 @@
             </div>
         </div>
         <div class="my-4">
-            <a href="<?= base_url() ?>Admin/Agenda" class="btn btn-secondary me-2 ">Kembali
+            <a href="<?= base_url() ?>Admin/Produk" class="btn btn-secondary me-2 ">Kembali
             </a>
         </div>
 

@@ -58,5 +58,28 @@ class Galeri_model extends CI_Model
         $this->db->from('tab_foto_galeri'); // Tabel yang berisi data foto
         return $this->db->count_all_results(); // Menghitung jumlah foto berdasarkan galeri_id
     }
-    
+
+    /** Album + jumlah foto/video (satu query, tanpa N+1). */
+    public function listDenganJumlah()
+    {
+        return $this->db->select('g.*, COUNT(f.id_foto) AS jumlah_foto', false)
+            ->from('tab_galeri_detail g')
+            ->join('tab_foto_galeri f', 'f.galeri_id = g.id', 'left')
+            ->group_by('g.id')
+            ->order_by('g.tgl_galeri', 'DESC')->order_by('g.id', 'DESC')
+            ->get()->result_array();
+    }
+
+    /** Item (foto/video) untuk banyak album sekaligus: [galeri_id => [item...]]. */
+    public function itemsPerAlbum(array $ids)
+    {
+        $out = array_fill_keys($ids, []);
+        if ($ids) {
+            $rows = $this->db->where_in('galeri_id', $ids)->order_by('id_foto', 'ASC')->get('tab_foto_galeri')->result_array();
+            foreach ($rows as $r) {
+                $out[$r['galeri_id']][] = $r;
+            }
+        }
+        return $out;
+    }
 }

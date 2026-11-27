@@ -1,91 +1,66 @@
-<header class="tc-about-header">
-    <div class="container">
-        <div class="content">
-            <div class="title">
-                <h2> Artikel </h2>
+<?php
+$a = $artikel;
+$url = base_url('Artikel/Detail/' . (int) $a['id_artikel']);
+$judul = (string) $a['judul_artikel'];
+$enc = rawurlencode($url);
+?>
+<div class="hx-progress" aria-hidden="true"></div>
+<article>
+    <header class="hx-container hx-post-head">
+        <nav class="hx-crumbs" aria-label="breadcrumb" style="justify-content:center;color:var(--muted)">
+            <a href="<?= base_url() ?>" style="color:var(--muted)">Beranda</a><span>/</span><a href="<?= base_url('Artikel') ?>" style="color:var(--muted)">Artikel</a>
+        </nav>
+        <?php if (!empty($a['nama_kategori'])) : ?><a class="hx-kat" style="margin-top:18px" href="<?= base_url('Artikel?kategori=' . (int) $a['kategori_artikel']) ?>"><?= html_escape($a['nama_kategori']) ?></a><?php endif; ?>
+        <h1><?= html_escape($judul) ?></h1>
+        <div class="hx-ameta">
+            <?php if (!empty($a['nama'])) : ?><span><i class="far fa-user"></i><?= html_escape($a['nama']) ?></span><?php endif; ?>
+            <?php if (!empty($a['tgl_pub_artikel']) && $a['tgl_pub_artikel'] !== '0000-00-00') : ?><span><i class="far fa-calendar"></i><time datetime="<?= html_escape($a['tgl_pub_artikel']) ?>"><?= tgl_pendek($a['tgl_pub_artikel']) ?></time></span><?php endif; ?>
+            <span><i class="far fa-clock"></i><?= waktu_baca($a['konten_artikel']) ?> menit baca</span>
+        </div>
+    </header>
+
+    <div class="hx-container">
+        <figure class="hx-post-cover"><img src="<?= artikel_img($a, 'banner') ?>" alt=""></figure>
+        <div class="hx-prose">
+            <?php /* konten HTML dari editor admin (perilaku existing dipertahankan) */ echo $a['konten_artikel']; ?>
+        </div>
+        <footer class="hx-post-foot">
+            <a class="hx-link" href="<?= base_url('Artikel') ?>"><i class="fas fa-arrow-left"></i> Semua artikel</a>
+            <div class="hx-share">
+                <span>Bagikan</span>
+                <a href="https://wa.me/?text=<?= rawurlencode($judul . ' ' . $url) ?>" target="_blank" rel="noopener" aria-label="Bagikan ke WhatsApp"><i class="fab fa-whatsapp"></i></a>
+                <a href="https://www.linkedin.com/sharing/share-offsite/?url=<?= $enc ?>" target="_blank" rel="noopener" aria-label="Bagikan ke LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                <a href="https://www.facebook.com/sharer/sharer.php?u=<?= $enc ?>" target="_blank" rel="noopener" aria-label="Bagikan ke Facebook"><i class="fab fa-facebook-f"></i></a>
+                <button type="button" data-copy="<?= html_escape($url) ?>" aria-label="Salin tautan"><i class="fas fa-link"></i></button>
             </div>
-            <div class="links">
-                <a href="<?= base_url()?>"> Beranda </a>
-                <span class="icon"> <i class="la la-angle-right"></i> </span>
-                <a href="<?= base_url()?>Artikel"> Artikel </a>
-                <span class="icon"> <i class="la la-angle-right"></i> </span>
-                <a href="<?= base_url()?>Artikel/Detail"> Detail Artikel </a>
-            </div>
+        </footer>
+    </div>
+</article>
+
+<?php if (!empty($terkait)) : ?>
+<section class="hx-section alt" style="margin-top:80px">
+    <div class="hx-container">
+        <div class="hx-head4"><div><span class="hx-eyebrow">Baca juga</span><h2>Artikel terkait</h2></div><a class="hx-link" href="<?= base_url('Artikel') ?>">Semua artikel <i class="fas fa-arrow-right"></i></a></div>
+        <div class="hx-agrid">
+            <?php foreach ($terkait as $t) : ?>
+                <a class="hx-acard" href="<?= base_url('Artikel/Detail/' . (int) $t['id_artikel']) ?>">
+                    <div class="img"><img src="<?= artikel_img($t) ?>" alt="" loading="lazy"></div>
+                    <span class="hx-kat"><?= html_escape($t['nama_kategori'] ?: 'Artikel') ?></span>
+                    <h3><?= html_escape($t['judul_artikel']) ?></h3>
+                    <div class="hx-ameta"><span><i class="far fa-calendar"></i><?= tgl_pendek($t['tgl_pub_artikel']) ?></span></div>
+                </a>
+            <?php endforeach; ?>
         </div>
     </div>
-</header>
+</section>
+<?php endif; ?>
 
-<main>
-    <section class="tc-main-post-style1 bg-f8f8f8 pb-60">
-        <div class="container">
-            <div class="tc-main-post-title pt-40 pb-40">
-                <div class="row">
-                    <div class="col-lg-8">
-                        <p class="text-uppercase mb-15"><?php echo $artikel['nama_kategori'];?></p>
-                        <h2 class="title"><?php echo $artikel['judul_artikel'];?></h2>
-                    </div>
-                </div>
-            </div>
-            <div class="meta-nav pt-30 pb-30 border-top border-1 brd-gray">
-                <div class="author-side color-666 fsz-13px text-lg-end">
-                    <div class="author me-40 d-flex d-lg-inline-flex align-items-center">
-                        <span>By</span>
-                        <a href="#" class="ms-1"><?php echo $artikel['nama'];?></a>
-                    </div>
-                    <span class="me-40">
-                        <a href="#"><i class="la la-calendar me-1"></i> Dec 14, 2022</a>
-                    </span>
-                </div>
-            </div>
-            <div class="tc-main-post-img img-cover mb-50">
-                <img src="<?php echo base_url('uploads/img/artikel/banner/' . $artikel['banner_artikel']); ?>" alt="">
-            </div>
-            <div class="tc-main-post-content color-000">
-                <div class="info-text mt-30">
-                    <?php echo $artikel['konten_artikel'];?>
-                </div>
-            </div>
-
-            <div class="btm-share-post mt-50">
-                <div class="row items">
-                    <div class="col-lg-6">
-                        <div class="author me-40 d-flex d-lg-inline-flex align-items-center">
-                            <p class="text-capitalize me-20 mb-2 mb-lg-0"> <?php echo $artikel['nama'];?></p>
-                        </div>
-                    </div>
-                    <div class="col-lg-6">
-                        <div class="btm-sharing d-lg-flex align-items-lg-center justify-content-lg-end">
-                            <p class="text-capitalize me-20 mb-2 mb-lg-0">Share</p>
-                            <div class="share-icons">
-                                <a href="#"> <i class="la la-twitter"></i> </a>
-                                <a href="#"> <i class="la la-facebook-f"></i> </a>
-                                <a href="#"> <i class="la la-instagram"></i> </a>
-                                <a href="#"> <i class="la la-youtube"></i> </a>
-                                <a href="#"> <i class="la la-spotify"></i> </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section class="banner5 pt-70 pb-70 bg-gray1">
-        <div class="container">
-            <div class="row justify-content-center">
-                <div class="col-lg-10">
-                    <?php if (!empty($iklan_besar)): ?>
-                    <?php foreach ($iklan_besar as $iklan): ?>
-                    <a href="<?php echo $iklan->link_ads; ?>" class="img" target="_blank">
-                        <img src="<?php echo base_url('uploads/img/iklan/' . $iklan->img_ads); ?>" alt="">
-                    </a>
-                    <?php endforeach; ?>
-                    <?php else: ?>
-                    <p>Tidak ada iklan yang tersedia.</p>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-    </section>
-
-</main>
+<?php if (!empty($iklan_besar)) : ?>
+<section class="hx-section" style="padding:56px 0">
+    <div class="hx-container hx-ads" style="max-width:1000px">
+        <?php foreach ($iklan_besar as $iklan) : ?>
+            <a href="<?= html_escape($iklan->link_ads) ?>" target="_blank" rel="noopener sponsored"><img src="<?= base_url('uploads/img/iklan/' . rawurlencode($iklan->img_ads)) ?>" alt="Iklan sponsor" loading="lazy"></a>
+        <?php endforeach; ?>
+    </div>
+</section>
+<?php endif; ?>

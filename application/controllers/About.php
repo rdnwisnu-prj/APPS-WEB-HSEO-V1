@@ -19,6 +19,7 @@ class About extends CI_Controller
         $data['title'] = $metaData->title;
         $data['meta_keyword'] = $metaData->meta_keyword;
         $data['meta_desc'] = $metaData->meta_desc;
+		$data['page_title'] = 'Tentang Kami';
 		
 		$this->load->view('layouts/hseo_header',$data);
 		$this->load->view('layouts/hseo_breadcrumb', $data);

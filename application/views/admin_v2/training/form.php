@@ -16,6 +16,7 @@
                     <?= f_textarea('persyaratan', 'Persyaratan peserta', $row, ['hint' => 'Satu poin per baris.']) ?>
                 </div></div>
             </div>
+            <?php if (!empty($seo)) { echo f_seo_card($row); } ?>
         </div>
         <div class="col-12 col-lg-4">
             <div class="card">

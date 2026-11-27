@@ -45,9 +45,12 @@ class Training extends CI_Controller
         }
 
         $data = $this->baseData();
-        $data['title'] = $training['judul_training'] . ' - ' . $data['konfig']['nama_web'];
-        $data['meta_keyword'] = $training['judul_training'] . ', pelatihan K3, ' . $data['konfig']['nama_web'];
-        $data['meta_desc'] = (string) $training['ringkasan'];
+        // SEO pelatihan (bila diisi) -> fallback lama: judul, keyword turunan, ringkasan/deskripsi.
+        $nama = $data['konfig']['nama_web'] ?? '';
+        $data = array_merge($data, seo_meta($training, $training['judul_training'], $training['ringkasan'] ?: $training['deskripsi'], [
+            'title' => $nama,
+            'meta_keyword' => $training['judul_training'] . ', pelatihan K3, ' . $nama,
+        ]));
         $data['page_title'] = $training['judul_training'];
         $data['training'] = $training;
         $data['jadwal'] = $this->Training_model->getJadwalByTraining($training['id_training']);

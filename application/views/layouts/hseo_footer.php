@@ -20,7 +20,7 @@ $konfig = $konfig ?? [];
                     <li><a href="<?= base_url() ?>">Beranda</a></li>
                     <li><a href="<?= base_url('Artikel') ?>">Artikel</a></li>
                     <li><a href="<?= base_url('training') ?>">Pelatihan</a></li>
-                    <li><a href="<?= base_url('Galeri') ?>">Galeri</a></li>
+                    <li><a href="<?= base_url('dokumentasi') ?>">Dokumentasi</a></li>
                     <li><a href="<?= base_url('jadwal') ?>">Jadwal</a></li>
                     <li><a href="<?= base_url('daftar') ?>">Pendaftaran</a></li>
                     <li><a href="<?= base_url('tentang-kami') ?>">Tentang Kami</a></li>
@@ -59,6 +59,6 @@ $konfig = $konfig ?? [];
 <?php endif; ?>
 <script src="<?= base_url('assets/medicate/js/jquery.min.js') ?>"></script>
 <script src="<?= base_url('assets/medicate/js/bootstrap.min.js') ?>"></script>
-<script src="<?= base_url('assets/hseo/js/hseo.js') ?>?v=3"></script>
+<script src="<?= base_url('assets/hseo/js/hseo.js') ?>?v=5"></script>
 </body>
 </html>

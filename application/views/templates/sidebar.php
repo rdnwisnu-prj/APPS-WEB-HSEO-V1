@@ -2,13 +2,13 @@
     <div class="sidebar-logo">
         <div>
             <a href="#" class="logo logo-normal">
-                <img src="<?= base_url() ?>assets/img/sidebar.png" alt="Logo" width="100">
+                <img src="<?= base_url() ?>assets/img/logo-hseo.png" alt="Logo" width="100">
             </a>
             <a href="#" class="logo-small">
-                <img src="<?= base_url() ?>assets/img/sidebar.png" alt="Logo" width="100">
+                <img src="<?= base_url() ?>assets/img/logo-hseo.png" alt="Logo" width="100">
             </a>
             <a href="#" class="dark-logo">
-                <img src="<?= base_url() ?>assets/img/sidebar.png " alt="Logo" width="100">
+                <img src="<?= base_url() ?>assets/img/logo-hseo.png" alt="Logo" width="100">
             </a>
         </div>
         <button class="sidenav-toggle-btn btn border-0 p-0 active" id="toggle_btn">

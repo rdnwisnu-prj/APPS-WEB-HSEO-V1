@@ -2,7 +2,9 @@
 $seg1 = strtolower((string) $this->uri->segment(1));
 $konfig = $konfig ?? [];
 $nama = $konfig['nama_web'] ?? 'HSEO';
-$title = $title ?? $nama;
+$title = !empty($title) ? $title : $nama;
+// Fallback global (Pengaturan Website) bila halaman tidak punya meta sendiri.
+$meta_desc = !empty($meta_desc) ? $meta_desc : (string) ($konfig['deskripsi_web'] ?? '');
 $is = function ($list) use ($seg1) { return in_array($seg1, (array) $list, true) ? 'active' : ''; };
 $logged = $this->session->userdata('logged_in');
 $role = $this->session->userdata('role');
@@ -10,18 +12,19 @@ $role = $this->session->userdata('role');
 <!doctype html>
 <html lang="id">
 <head>
+    <script>document.documentElement.classList.add('hx-js')</script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= html_escape($title) ?></title>
     <meta name="keywords" content="<?= html_escape($meta_keyword ?? '') ?>">
     <meta name="description" content="<?= html_escape($meta_desc ?? '') ?>">
-    <?php if (!empty($konfig['icon'])) : ?><link rel="shortcut icon" href="<?= base_url('uploads/img/' . $konfig['icon']) ?>"><?php endif; ?>
+    <?= hx_favicon() ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <link rel="stylesheet" href="<?= base_url('assets/medicate/css/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="<?= base_url('assets/medicate/fonts/font-awesome/css/all.min.css') ?>">
-    <link rel="stylesheet" href="<?= base_url('assets/hseo/css/hseo.css') ?>?v=3">
+    <link rel="stylesheet" href="<?= base_url('assets/hseo/css/hseo.css') ?>?v=5">
     <?= hx_theme_css() ?>
 </head>
 <body class="hx">
@@ -53,7 +56,7 @@ $role = $this->session->userdata('role');
         <ul class="hx-menu" id="hx-menu">
             <li class="<?= $seg1 === '' || $seg1 === 'home' ? 'active' : '' ?>"><a href="<?= base_url() ?>">Beranda</a></li>
             <li class="<?= $is(['artikel']) ?>"><a href="<?= base_url('Artikel') ?>">Artikel</a></li>
-            <li class="<?= $is(['training', 'jadwal', 'agenda', 'daftar', 'program']) ?>">
+            <li class="<?= $is(['training', 'jadwal', 'daftar', 'program']) ?>">
                 <a href="<?= base_url('training') ?>">HSEO <i class="fas fa-chevron-down" style="font-size:.6rem"></i></a>
                 <ul class="sub">
                     <li><a href="<?= base_url('training') ?>">Semua Pelatihan</a></li>
@@ -61,12 +64,11 @@ $role = $this->session->userdata('role');
                     <li><a href="<?= base_url('program/bnsp') ?>">Sertifikasi BNSP</a></li>
                     <li><a href="<?= base_url('program/lainnya') ?>"><?= html_escape(hx_setting('program_ketiga', 'Program Lainnya')) ?></a></li>
                     <li><a href="<?= base_url('jadwal') ?>">Jadwal Pelatihan</a></li>
-                    <li><a href="<?= base_url('Agenda') ?>">Agenda</a></li>
                     <li><a href="<?= base_url('kontak') ?>">Kontak</a></li>
                 </ul>
             </li>
             <li class="<?= $is(['tentang-kami', 'about']) ?>"><a href="<?= base_url('tentang-kami') ?>">Tentang Kami</a></li>
-            <li class="<?= $is(['galeri']) ?>"><a href="<?= base_url('Galeri') ?>">Galeri</a></li>
+            <li class="<?= $is(['dokumentasi']) ?>"><a href="<?= base_url('dokumentasi') ?>">Dokumentasi</a></li>
         </ul>
         <div class="hx-nav-cta">
             <a class="hx-btn primary sm" href="<?= base_url('daftar') ?>"><i class="fas fa-edit"></i> Daftar Sekarang</a>

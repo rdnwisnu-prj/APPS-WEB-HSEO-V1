@@ -14,8 +14,7 @@
     <title><?= $title ?></title>
 
     <!-- Favicon -->
-    <link rel="shortcut icon" href="<?php echo base_url(); ?>uploads/img/<?php echo $konfig['icon']; ?>" title="Favicon"
-        sizes="16x16" />
+    <?= hx_favicon() ?>
 
     <!-- bootstrap 5 -->
     <link rel="stylesheet" href="<?php echo base_url(); ?>vendor/newz/assets/css/lib/bootstrap.min.css">
@@ -179,16 +178,14 @@
                             </li>
 
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle <?= $this->uri->segment(1) == 'Agenda' || $this->uri->segment(1) == 'Galeri' ? 'active' : '' ?>"
+                                <a class="nav-link dropdown-toggle <?= $this->uri->segment(1) == 'dokumentasi' ? 'active' : '' ?>"
                                     href="#" id="navbarDropdown1" role="button" data-bs-toggle="dropdown"
                                     aria-expanded="false">
                                     Kegiatan
                                 </a>
                                 <ul class="dropdownMenu" aria-labelledby="navbarDropdown1">
-                                    <li><a class="dropdown-item <?= $this->uri->segment(1) == 'Agenda' ? 'active' : '' ?>"
-                                            href="<?= base_url(); ?>Agenda">Agenda</a></li>
-                                    <li><a class="dropdown-item <?= $this->uri->segment(1) == 'Galeri' ? 'active' : '' ?>"
-                                            href="<?= base_url(); ?>Galeri">Galeri</a></li>
+                                    <li><a class="dropdown-item <?= $this->uri->segment(1) == 'dokumentasi' ? 'active' : '' ?>"
+                                            href="<?= base_url('dokumentasi'); ?>">Dokumentasi</a></li>
                                 </ul>
                             </li>
 

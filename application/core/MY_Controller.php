@@ -22,11 +22,20 @@ class Admin_Controller extends CI_Controller
         $data['page_title'] = $title ?: ($data['page_title'] ?? 'Admin');
         $data['menu'] = $this->menu;
         $data['flash_ok'] = $this->session->flashdata('success');
-        $data['flash_err'] = $this->session->flashdata('error');
+        $data['flash_err'] = $data['flash_err'] ?? $this->session->flashdata('error');
         $data['admin_nama'] = $this->session->userdata('nama') ?: 'Administrator';
         $this->load->view('admin_v2/layout/header', $data);
         $this->load->view($view, $data);
         $this->load->view('admin_v2/layout/footer', $data);
+    }
+
+    /** Render view bergaya Setting (view memiliki page-wrapper sendiri) dalam shell templates/*. */
+    protected function shell($view, $data = [])
+    {
+        $this->load->view('templates/header', $data);
+        $this->load->view('templates/sidebar');
+        $this->load->view($view, $data);
+        $this->load->view('templates/footer');
     }
 
     protected function back($to, $ok = null, $err = null)
@@ -64,6 +73,7 @@ abstract class Admin_Konten_Controller extends Admin_Controller
     protected $rowLinks = []; // [[label, 'Admin/X/y/{id}', icon]] aksi tambahan per baris
     protected $setAdmin = null; // kolom yang diisi id admin login saat tambah
     protected $rules = [];    // [field, label, rules]
+    protected $seo = false;   // true = tampilkan card "Pengaturan SEO" (kolom title/meta_keyword/meta_desc)
 
     public function __construct()
     {
@@ -79,9 +89,15 @@ abstract class Admin_Konten_Controller extends Admin_Controller
 
     public function index()
     {
-        $data = ['rows' => $this->Konten_model->all($this->key), 'cols' => $this->cols, 'cls' => get_class($this), 'pk' => $this->pk(), 'img' => $this->imgField, 'imgFolder' => $this->imgFolder, 'rowLinks' => $this->rowLinks];
+        $data = ['rows' => $this->rows(), 'cols' => $this->cols, 'cls' => get_class($this), 'pk' => $this->pk(), 'img' => $this->imgField, 'imgFolder' => $this->imgFolder, 'rowLinks' => $this->rowLinks];
         $data['page_actions'] = '<a class="btn btn-primary" href="' . base_url('Admin/' . get_class($this) . '/form') . '"><i class="ti ti-plus"></i> Tambah</a>';
         $this->page('admin_v2/konten/index', $data, $this->judul);
+    }
+
+    /** Data tabel index; subclass boleh override (mis. JOIN/hitung relasi). */
+    protected function rows()
+    {
+        return $this->Konten_model->all($this->key);
     }
 
     public function form($id = 0)
@@ -93,9 +109,13 @@ abstract class Admin_Konten_Controller extends Admin_Controller
         $this->renderForm($row);
     }
 
-    protected function renderForm($row)
+    protected function renderForm($row, $err = null)
     {
-        $this->page('admin_v2/konten/form', ['row' => $row, 'fields' => $this->fields, 'pk' => $this->pk(), 'cls' => get_class($this), 'img' => $this->imgField, 'imgFolder' => $this->imgFolder, 'imgExtra' => $this->imgExtra], $this->judul);
+        $data = ['row' => $row, 'fields' => $this->fields, 'pk' => $this->pk(), 'cls' => get_class($this), 'img' => $this->imgField, 'imgFolder' => $this->imgFolder, 'imgExtra' => $this->imgExtra, 'seo' => $this->seo];
+        if ($err) {
+            $data['flash_err'] = $err;
+        }
+        $this->page('admin_v2/konten/form', $data, $this->judul);
     }
 
     public function save()
@@ -109,6 +129,9 @@ abstract class Admin_Konten_Controller extends Admin_Controller
             return $this->renderForm($id ? $this->Konten_model->find($this->key, $id) : []);
         }
         $old = $id ? $this->Konten_model->find($this->key, $id) : null;
+        if ($id && !$old) {
+            show_404();
+        }
         $data = [];
         foreach ($this->fields as $f) {
             $v = $this->input->post($f[0], true);
@@ -122,34 +145,40 @@ abstract class Admin_Konten_Controller extends Admin_Controller
             }
             $data[$f[0]] = $v;
         }
-        if ($this->imgField) {
-            $file = upload_gambar($this->imgField, $this->imgFolder, $err);
-            if ($file === false) {
-                return $this->back('Admin/' . get_class($this) . '/form/' . ($id ?: ''), null, 'Upload gambar gagal: ' . $err);
-            }
-            if ($file) {
-                $data[$this->imgField] = $file;
-                if ($old) {
-                    hapus_gambar($this->imgFolder, $old[$this->imgField]);
-                }
-            }
+        if ($this->seo) {
+            $data = array_merge($data, seo_post());
         }
-        foreach ($this->imgExtra as $field => $folder) {
+        // Gambar: upload dulu, file lama baru dihapus setelah DB tersimpan.
+        $images = $this->imgField ? [$this->imgField => $this->imgFolder] : [];
+        $images += $this->imgExtra;
+        $baru = [];
+        $hapusLama = [];
+        foreach ($images as $field => $folder) {
             $file = upload_gambar($field, $folder, $err);
             if ($file === false) {
-                return $this->back('Admin/' . get_class($this) . '/form/' . ($id ?: ''), null, 'Upload gambar gagal: ' . $err);
+                foreach ($baru as $fl => $nama) {
+                    hapus_gambar($images[$fl], $nama);
+                }
+                return $this->renderForm($old ?: [], 'Upload gambar gagal: ' . $err);
             }
             if ($file) {
-                $data[$field] = $file;
-                if ($old) {
-                    hapus_gambar($folder, $old[$field]);
+                $data[$field] = $baru[$field] = $file;
+                if ($old && !empty($old[$field])) {
+                    $hapusLama[$folder][] = $old[$field];
                 }
+            } elseif (!$id) {
+                $data[$field] = ''; // kolom gambar NOT NULL tanpa default
             }
         }
         if ($this->setAdmin && !$id) {
             $data[$this->setAdmin] = (int) $this->session->userdata('id_admin');
         }
         $newId = $this->Konten_model->save($this->key, $id, $data);
+        foreach ($hapusLama as $folder => $files) {
+            foreach ($files as $nama) {
+                hapus_gambar($folder, $nama);
+            }
+        }
         $this->afterSave($newId, !$id);
         $this->back('Admin/' . get_class($this), $this->judul . ' disimpan.');
     }

@@ -5,17 +5,18 @@ class User_model extends CI_Model
 {
     public function getData() 
     {
-        $this->db->select('tab_user.*, tab_cabang.nama_cabang');
+        $this->db->select('tab_user.*, tab_role.nama_role');
         $this->db->from('tab_user');
-        $this->db->join('tab_cabang', 'tab_cabang.id_cabang = tab_user.cabang_id', 'left');
+        $this->db->join('tab_role', 'tab_role.id_role = tab_user.role_id', 'left');
+        $this->db->order_by('tab_user.id_user', 'ASC');
         return $this->db->get()->result_array();
     }
 
     public function getUserById($id_user)
     {
-        $this->db->select('tab_user.*, tab_cabang.nama_cabang');
+        $this->db->select('tab_user.*, tab_role.nama_role');
         $this->db->from('tab_user');
-        $this->db->join('tab_cabang', 'tab_cabang.id_cabang = tab_user.cabang_id', 'left');
+        $this->db->join('tab_role', 'tab_role.id_role = tab_user.role_id', 'left');
         $this->db->where('tab_user.id_user', $id_user);
         return $this->db->get()->row_array();
     }

@@ -10,13 +10,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Favicon -->
-    <link href="<?= base_url('assets/img/favicon-cakra.png'); ?>" rel="shortcut icon" />
-    <!-- Apple Icon -->
-    <link href="<?= base_url('assets/img/favicon-cakra.png'); ?>" rel="apple-touch-icon" />
+    <?= hx_favicon() ?>
 
     <!-- Theme Config Js -->
-    <script src="<?= base_url()?>assets/js/fixed-theme.js"></script>
-    <!-- <script src="<?= base_url()?>assets/template/crms/assets/js/theme-script.js"></script> -->
+        <!-- <script src="<?= base_url()?>assets/template/crms/assets/js/theme-script.js"></script> -->
 
     <!-- All CSS -->
     <link rel="stylesheet" href="<?= base_url()?>assets/libs/sweetalert2/sweetalert2.min.css">
@@ -43,7 +40,6 @@
     <link rel="stylesheet" href="<?= base_url()?>assets/template/crms/assets/plugins/quill/quill.core.css">
     <link rel="stylesheet" href="<?= base_url()?>assets/template/crms/assets/plugins/quill/quill.snow.css">
     <link rel="stylesheet" href="<?= base_url()?>assets/template/crms/assets/plugins/quill/quill.bubble.css">
-    <link rel="stylesheet" href="<?= base_url()?>assets/css/font-face.css">
     <link rel="stylesheet" href="<?= base_url()?>assets/css/style.css">
     <link rel="stylesheet" href="<?= base_url()?>assets/css/custom.css">
 
@@ -54,17 +50,17 @@
         <header class="navbar-header">
             <div class="page-container topbar-menu">
                 <div class="d-flex align-items-center gap-2">
-                    <a href="index-2.html" class="logo">
+                    <a href="<?= base_url('Admin/Panel') ?>" class="logo">
                         <span class="logo-light">
-                            <span class="logo-lg"><img src="<?= base_url()?>assets/img/logo/transparent.png"
+                            <span class="logo-lg"><img src="<?= base_url()?>assets/img/logo-hseo.png"
                                     alt="logo"></span>
-                            <span class="logo-sm"><img src="<?= base_url()?>assets/img/logo/transparent.png"
+                            <span class="logo-sm"><img src="<?= base_url()?>assets/img/logo-hseo.png"
                                     alt="small logo"></span>
                         </span>
 
                         <!-- Logo Dark -->
                         <span class="logo-dark">
-                            <span class="logo-lg"><img src="<?= base_url()?>assets/img/logo/transparent.png"
+                            <span class="logo-lg"><img src="<?= base_url()?>assets/img/logo-hseo.png"
                                     alt="dark logo"></span>
                         </span>
                     </a>
@@ -225,7 +221,7 @@
                                         id="notification-1">
                                         <div class="d-flex">
                                             <div class="me-2 position-relative flex-shrink-0">
-                                                <img src="assets/img/users/user-01.jpg" class="avatar-md rounded-circle"
+                                                <img src="<?= base_url('assets/img/default-foto.jpg') ?>" class="avatar-md rounded-circle"
                                                     alt="Img">
                                             </div>
                                             <div class="flex-grow-1">
@@ -258,7 +254,7 @@
                                         id="notification-2">
                                         <div class="d-flex">
                                             <div class="me-2 position-relative flex-shrink-0">
-                                                <img src="assets/img/users/user-12.jpg" class="avatar-md rounded-circle"
+                                                <img src="<?= base_url('assets/img/default-foto.jpg') ?>" class="avatar-md rounded-circle"
                                                     alt="Img">
                                             </div>
                                             <div class="flex-grow-1">
@@ -291,7 +287,7 @@
                                         id="notification-3">
                                         <div class="d-flex">
                                             <div class="me-2 position-relative flex-shrink-0">
-                                                <img src="assets/img/profiles/avatar-12.jpg"
+                                                <img src="<?= base_url('assets/img/default-foto.jpg') ?>"
                                                     class="avatar-md rounded-circle" alt="Img">
                                             </div>
                                             <div class="flex-grow-1">
@@ -324,7 +320,7 @@
                                     <div class="dropdown-item notification-item py-3 text-wrap" id="notification-4">
                                         <div class="d-flex">
                                             <div class="me-2 position-relative flex-shrink-0">
-                                                <img src="assets/img/profiles/avatar-08.jpg"
+                                                <img src="<?= base_url('assets/img/default-foto.jpg') ?>"
                                                     class="avatar-md rounded-circle" alt="Img">
                                             </div>
                                             <div class="flex-grow-1">
@@ -374,7 +370,7 @@
                         <a href="javascript:void(0);"
                             class="topbar-link dropdown-toggle drop-arrow-none position-relative"
                             data-bs-toggle="dropdown" data-bs-offset="0,22" aria-haspopup="false" aria-expanded="false">
-                            <img src="<?= base_url('upload/employee/' . $this->session->userdata('foto')); ?>"
+                            <img src="<?= ($this->session->userdata('foto') ? base_url('uploads/img/admin/' . $this->session->userdata('foto')) : base_url('assets/img/default-foto.jpg')); ?>"
                                 width="28" class="rounded-1 d-flex" alt="user-image">
                             <span class="online text-success"><i
                                     class="ti ti-circle-filled d-flex bg-white rounded-circle border border-1 border-white"></i></span>
@@ -382,19 +378,13 @@
                         <div class="dropdown-menu dropdown-menu-end dropdown-menu-md p-2">
 
                             <div class="d-flex align-items-center bg-light rounded-3 p-2 mb-2">
-                                <img src="<?= base_url('upload/employee/' . $this->session->userdata('foto')); ?>"
+                                <img src="<?= ($this->session->userdata('foto') ? base_url('uploads/img/admin/' . $this->session->userdata('foto')) : base_url('assets/img/default-foto.jpg')); ?>"
                                     class="rounded-circle" width="42" height="42" alt="Img">
                                 <div class="ms-2">
                                     <p class="fw-medium text-dark mb-0"><?= $this->session->userdata('nama'); ?></p>
                                     <span class="d-block fs-13"><?= $this->session->userdata('jabatan'); ?></span>
                                 </div>
                             </div>
-
-                            <!-- Item-->
-                            <a href="<?=base_url()?>Profile" class="dropdown-item">
-                                <i class="ti ti-user-circle me-1 align-middle"></i>
-                                <span class="align-middle">Pengaturan Profil</span>
-                            </a>
 
                             <!-- Item-->
                             <div class="pt-2 mt-2 border-top">

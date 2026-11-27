@@ -33,10 +33,9 @@
                                 <a href="<?php echo base_url()?>Member" class="f-link">Anggota</a>
                             </li>
                             <li>
-                                <a href="<?php echo base_url()?>Agenda" class="f-link">Agenda</a>
                             </li>
                             <li>
-                                <a href="<?php echo base_url()?>Galeri" class="f-link">Galeri</a>
+                                <a href="<?php echo base_url('dokumentasi')?>" class="f-link">Dokumentasi</a>
                             </li>
                             <li>
                                 <a href="<?php echo base_url()?>Auth/Register" class="f-link">Pendaftaran Anggota</a>
@@ -164,9 +163,6 @@ window.baseUrl = "<?php echo base_url(); ?>";
 
 
 <script type="text/javascript">
-<?php if (isset($agenda)) { ?>
-window.agendaData = <?php echo json_encode($agenda); ?>;
-<?php } ?>
 window.base_url = "<?php echo base_url(); ?>";
 </script>
 
@@ -189,7 +185,6 @@ const baseUrl = '<?= base_url(); ?>';
 <script src="<?php echo base_url(); ?>assets/js/anggota.js"></script>
 <script src="<?php echo base_url(); ?>assets/js/pengurus.js"></script>
 <script src="<?php echo base_url(); ?>assets/js/artikel.js"></script>
-<script src="<?php echo base_url(); ?>assets/js/agenda.js"></script>
 <script src="<?php echo base_url(); ?>assets/js/galeri.js"></script>
 <script src="<?php echo base_url(); ?>assets/js/ImageBlur.min.js"></script>
 <script src="<?php echo base_url(); ?>assets/js/home.js"></script>
