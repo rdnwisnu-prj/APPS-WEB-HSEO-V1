@@ -4,7 +4,18 @@ $url = function ($l) { return preg_match('#^https?://#', (string) $l) ? $l : bas
 $ikon = ['k3-umum' => 'fa-hard-hat', 'k3-kimia' => 'fa-flask', 'k3-listrik' => 'fa-bolt', 'k3-ruang-terbatas' => 'fa-border-all', 'penanggulangan-kebakaran' => 'fa-fire-extinguisher', 'kesehatan-kerja' => 'fa-heartbeat', 'konstruksi' => 'fa-building', 'offshore' => 'fa-ship'];
 $slides = $banner_hero ?: [$hero];
 $bg = function ($sl) { return !empty($sl['gambar']) ? base_url('uploads/img/banner/' . $sl['gambar']) : ''; };
-$nama = $konfig['nama_web'] ?? 'HSEO';
+// Background foto per slide: gambar banner dari admin, jika kosong pakai foto kegiatan bergantian.
+$nama = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'Cakra Training Center';
+// Foto kegiatan hero: SATU-satunya tempat rujukan. Ganti placeholder dengan menaruh
+// assets/hseo/img/banner/kegiatan-1.(webp|jpg|jpeg|png) dan kegiatan-2.(...) - otomatis dipakai.
+$foto_kegiatan = [];
+foreach ([1, 2] as $n) {
+    $file = 'kegiatan-' . $n . '.svg';
+    foreach (['webp', 'jpg', 'jpeg', 'png'] as $ext) {
+        if (is_file(FCPATH . 'assets/hseo/img/banner/kegiatan-' . $n . '.' . $ext)) { $file = 'kegiatan-' . $n . '.' . $ext; break; }
+    }
+    $foto_kegiatan[$n] = base_url('assets/hseo/img/banner/' . $file);
+}
 $alasan = [
     ['fa-certificate', 'Sertifikat resmi & diakui', 'Program bersertifikat Kemnaker RI dan BNSP sesuai regulasi K3 yang berlaku di Indonesia.'],
     ['fa-user-tie', 'Instruktur praktisi', 'Materi dibawakan praktisi K3 berpengalaman lapangan, bukan sekadar teori di kelas.'],
@@ -12,18 +23,21 @@ $alasan = [
     ['fa-headset', 'Pendampingan sampai lulus', 'Tim kami membantu berkas, ujian, hingga penerbitan sertifikat dan lisensi.'],
 ];
 ?>
-<section class="hx-slider hx-hero4" id="hx-slider" aria-roledescription="carousel" aria-label="Sorotan <?= html_escape($nama) ?>">
+<section class="hx-slider hx-hero4 hx-hero5" id="hx-slider" aria-roledescription="carousel" aria-label="Sorotan <?= html_escape($nama) ?>">
     <div class="hx-slides">
-        <?php foreach ($slides as $sl) : ?>
+        <?php foreach ($slides as $si => $sl) : ?>
             <div class="hx-slide">
-                <div class="hx-par-bg" data-parallax="0.35" style="<?= $bg($sl) ? "background-image:url('" . html_escape($bg($sl)) . "')" : '' ?>" aria-hidden="true"></div>
-                <div class="hx-container" data-parallax-fg>
-                    <div class="badges"><span class="hx-pill"><i class="fas fa-certificate"></i> PJK3 Resmi Kemnaker RI</span><span class="hx-pill"><i class="fas fa-award"></i> Sertifikasi BNSP</span></div>
-                    <h1><?= html_escape($sl['judul']) ?></h1>
-                    <?php if (!empty($sl['subjudul'])) : ?><p><?= html_escape($sl['subjudul']) ?></p><?php endif; ?>
-                    <div class="hx-cta">
-                        <a class="hx-btn primary" href="<?= $url($sl['link'] ?: 'jadwal') ?>"><i class="fas fa-calendar-alt"></i> <?= html_escape($sl['label_tombol'] ?: 'Lihat Jadwal') ?></a>
-                        <a class="hx-btn ghost" href="<?= base_url('daftar') ?>">Daftar Sekarang <i class="fas fa-arrow-right"></i></a>
+                <div class="hx-par-bg" data-parallax="0.35" style="background-image:url('<?= html_escape($bg($sl) ?: $foto_kegiatan[$si % 2 + 1]) ?>')" aria-hidden="true"></div>
+                <div class="hx-deco" aria-hidden="true"></div>
+                <div class="hx-container hx-hero-grid" data-parallax-fg>
+                    <div class="hx-hero-copy">
+                        <div class="badges"><span class="hx-pill"><i class="fas fa-certificate"></i> PJK3 Resmi Kemnaker RI</span><span class="hx-pill"><i class="fas fa-award"></i> Sertifikasi BNSP</span></div>
+                        <h1><?= html_escape($sl['judul']) ?></h1>
+                        <?php if (!empty($sl['subjudul'])) : ?><p><?= html_escape($sl['subjudul']) ?></p><?php endif; ?>
+                        <div class="hx-cta">
+                            <a class="hx-btn primary" href="<?= $url($sl['link'] ?: 'jadwal') ?>"><i class="fas fa-calendar-alt"></i> <?= html_escape($sl['label_tombol'] ?: 'Lihat Jadwal') ?></a>
+                            <a class="hx-btn ghost" href="<?= base_url('daftar') ?>">Daftar Sekarang <i class="fas fa-arrow-right"></i></a>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -106,7 +120,7 @@ $alasan = [
             <?php foreach ($training_unggulan as $t) : $h = harga_training($t); ?>
                 <article class="hx-card hx-pcard rv">
                     <a class="thumb" href="<?= base_url('training/' . $t['slug_training']) ?>" tabindex="-1" aria-hidden="true">
-                        <img src="<?= img_training($t['gambar']) ?>" alt="" loading="lazy">
+                        <img src="<?= img_training($t['gambar']) ?>" alt="<?= html_escape($t['judul_training']) ?>" width="600" height="800" loading="lazy" decoding="async">
                         <?php if ($h && $h['earlybird']) : ?><span class="tag">Early Bird</span><?php endif; ?>
                     </a>
                     <div class="body">

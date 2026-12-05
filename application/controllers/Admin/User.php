@@ -17,7 +17,7 @@ class User extends Admin_Controller
     private function base($extra = [])
     {
         return $extra + [
-            'title'  => 'Admin HSEO | Pengaturan User',
+            'title'  => 'Admin Cakra Training Center | Pengaturan User',
             'header' => 'User Management',
             'user'   => $this->user->getData(),
             'role'   => $this->role->getData(),

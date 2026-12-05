@@ -17,7 +17,7 @@ class Jadwal extends Admin_Controller
         $data['rows'] = $this->Training_model->jadwalAdminList($idT ?: null);
         $data['trainings'] = array_column($this->Training_model->adminList(), 'judul_training', 'id_training');
         $data['filter'] = $idT;
-        $data['page_actions'] = '<a class="btn btn-outline-success" href="' . base_url('Admin/JadwalImport') . '"><i class="ti ti-file-import"></i> Impor Excel</a> <a class="btn btn-primary" href="' . base_url('Admin/Jadwal/form' . ($idT ? '?training=' . $idT : '')) . '"><i class="ti ti-plus"></i> Tambah Batch</a>';
+        $data['page_actions'] = '<a class="btn btn-outline-success" href="' . base_url('Admin/JadwalImport') . '"><i class="ti ti-file-import"></i> Impor Excel</a> <a class="btn btn-primary js-oc" href="' . base_url('Admin/Jadwal/form' . ($idT ? '?training=' . $idT : '')) . '"><i class="ti ti-plus"></i> Tambah Batch</a>';
         $this->page('admin_v2/jadwal/index', $data, 'Jadwal / Batch');
     }
 

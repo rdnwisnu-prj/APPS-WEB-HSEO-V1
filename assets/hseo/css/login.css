@@ -127,3 +127,60 @@
 .lg-result button:focus-visible{outline:3px solid #ffc20e;outline-offset:2px}
 .lg-note{display:flex;gap:8px;align-items:flex-start;margin:0 0 20px;font-size:.88rem;color:#64748b}
 a.lg-btn{text-decoration:none}
+
+/* ===== Login admin v2 (hanya halaman auth/login, scope .lg-v2) ===== */
+.lg-v2,.lg-v2 .lg-shell{background:#eef0f4}
+.lg-v2 .lg-shell{display:flex;align-items:center;justify-content:center;padding:24px}
+.v2-frame{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:1040px;min-height:620px;background:#fff;border:1px solid #e2e6ee;border-radius:18px;overflow:hidden;box-shadow:0 24px 60px -30px rgba(15,23,42,.35)}
+.v2-brand{position:relative;isolation:isolate;display:flex;flex-direction:column;padding:44px 48px 32px;color:#fff;overflow:hidden;background:var(--navy,#0b2545)}
+.v2-brand::before{content:"";position:absolute;z-index:-1;width:620px;height:620px;right:-260px;top:-300px;border-radius:50%;border:90px solid rgba(255,255,255,.035)}
+.v2-brand-top{display:flex;flex-direction:column;gap:6px}
+.v2-logo{max-height:44px;max-width:190px;width:auto;align-self:flex-start;background:#fff;padding:6px 10px;border-radius:8px}
+.v2-wordmark{font:800 1.45rem "Plus Jakarta Sans",sans-serif;display:inline-flex;align-items:center;gap:10px}
+.v2-tag{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:#aab6cc}
+.v2-brand-body{margin-top:56px}
+.v2-eyebrow{margin:0 0 14px;font:700 .72rem "Plus Jakarta Sans",sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#aab6cc}
+.v2-brand h1{margin:0 0 22px;font:400 clamp(2rem,3.4vw,2.75rem)/1.15 Inter,system-ui,sans-serif;letter-spacing:-.02em}
+.v2-brand h1 em{font-family:Georgia,"Times New Roman",serif;font-style:italic;color:#b9c6e0}
+.v2-lead{margin:0;color:#b9c6e0;line-height:1.9;font-size:.98rem}
+.v2-art{display:block;width:100%;max-width:340px;margin:auto auto 18px}
+.v2-brand-foot{display:flex;justify-content:space-between;gap:12px;padding-top:18px;border-top:1px solid rgba(255,255,255,.12);font-size:.8rem;color:#aab6cc}
+.v2-brand-foot span:last-child{letter-spacing:.2em}
+.v2-panel{display:flex;flex-direction:column;padding:36px 44px 32px}
+.v2-top,.v2-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.8rem;color:#64748b}
+.v2-top span{letter-spacing:.16em;text-transform:uppercase}
+.v2-top a{display:inline-flex;align-items:center;gap:6px;min-height:32px;color:#334155;text-decoration:none}
+.v2-top a:hover{text-decoration:underline}
+.v2-form{width:100%;max-width:350px;margin:auto;padding:40px 0}
+.v2-mlogo{display:none}
+.v2-kicker{margin:0 0 12px;font:700 .74rem "Plus Jakarta Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#64748b}
+.v2-form h2{margin:0 0 14px;font:800 2.1rem/1.15 "Plus Jakarta Sans",sans-serif;letter-spacing:-.02em;color:var(--navy,#0b2545)}
+.v2-sub{margin:0 0 30px;color:#475569}
+.v2-note{display:flex;justify-content:center;align-items:center;gap:8px;margin:22px 0 0;font-size:.82rem;color:#64748b}
+.v2-foot{margin-top:auto}
+@media (max-width:991px){
+  .v2-frame{grid-template-columns:1fr;max-width:420px;min-height:0;border-radius:28px}
+  .v2-brand{display:none}
+  .v2-panel{padding:28px 28px 26px}
+  .v2-form{padding:28px 0 30px}
+  .v2-mlogo{display:block;margin-bottom:28px}
+  .v2-mlogo img{max-height:40px;max-width:180px;width:auto;display:block}
+  .v2-mlogo span{font:800 1.4rem "Plus Jakarta Sans",sans-serif;color:var(--navy,#0b2545);display:inline-flex;gap:10px;align-items:center}
+  .v2-form h2{font-size:1.85rem}
+  .v2-foot span:last-child{display:none}
+}
+@media (max-width:480px){.lg-v2 .lg-shell{padding:14px}.v2-panel{padding:22px 20px}}
+
+/* Baris opsi login: "Ingat saya" kiri, "Lupa password?" kanan */
+.lg-opts{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-4px 0 22px}
+.lg-opts a{display:inline-flex;align-items:center;min-height:24px;font-size:.85rem;font-weight:600;color:#0b6b3a;text-decoration:none;border-radius:4px}
+.lg-opts a:hover{text-decoration:underline}
+.lg-check{display:inline-flex;align-items:center;gap:8px;min-height:24px;font-size:.88rem;color:#334155;cursor:pointer;user-select:none}
+.lg-check input{width:18px;height:18px;margin:0;accent-color:var(--navy,#0b2545);cursor:pointer}
+.lg-check input:focus-visible,.lg-opts a:focus-visible{outline:2px solid var(--navy,#0b2545);outline-offset:2px}
+
+/* Lupa password (v2) */
+.v2-steps{list-style:none;margin:30px 0 0;padding:0;display:grid;gap:12px;counter-reset:s}
+.v2-steps li{display:flex;align-items:center;gap:12px;font-size:.92rem;color:#d3dcea}
+.v2-steps b{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.25);font:700 .72rem "Plus Jakarta Sans",sans-serif;color:var(--yellow,#ffc20e)}
+.v2-icon{width:52px;height:52px;display:grid;place-items:center;margin-bottom:18px;border-radius:14px;background:#eef2f8;color:var(--navy,#0b2545);font-size:1.25rem}

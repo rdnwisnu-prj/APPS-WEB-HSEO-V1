@@ -5,18 +5,18 @@ class Artikel_model extends CI_Model
 {
     public function getData()
     {
-        $this->db->select('tab_artikel_detail.*, tab_artikel_kategori.nama_kategori, tab_admin.nama');
+        $this->db->select('tab_artikel_detail.*, tab_artikel_kategori.nama_kategori, tab_user.nama');
         $this->db->from('tab_artikel_detail');
-        $this->db->join('tab_admin', 'tab_admin.id_admin = tab_artikel_detail.admin_id', 'left');
+        $this->db->join('tab_user', 'tab_user.id_user = tab_artikel_detail.admin_id', 'left');
         $this->db->join('tab_artikel_kategori', 'tab_artikel_kategori.id_kategori = tab_artikel_detail.kategori_artikel', 'left');
         return $this->db->get()->result_array();
     }
 
     public function searchData($keyword)
     {
-        $this->db->select('tab_artikel_detail.*, tab_artikel_kategori.nama_kategori, tab_admin.nama');
+        $this->db->select('tab_artikel_detail.*, tab_artikel_kategori.nama_kategori, tab_user.nama');
         $this->db->from('tab_artikel_detail');
-        $this->db->join('tab_admin', 'tab_admin.id_admin = tab_artikel_detail.admin_id', 'left');
+        $this->db->join('tab_user', 'tab_user.id_user = tab_artikel_detail.admin_id', 'left');
         $this->db->join('tab_artikel_kategori', 'tab_artikel_kategori.id_kategori = tab_artikel_detail.kategori_artikel', 'left');
         $this->db->like('tab_artikel_detail.judul_artikel', $keyword); // Filter berdasarkan judul
         return $this->db->get()->result_array();
@@ -30,9 +30,9 @@ class Artikel_model extends CI_Model
 
     public function getDetailArtikelById($id)
     {
-        $this->db->select('tab_artikel_detail.*, tab_artikel_kategori.nama_kategori, tab_admin.nama');
+        $this->db->select('tab_artikel_detail.*, tab_artikel_kategori.nama_kategori, tab_user.nama');
         $this->db->from('tab_artikel_detail');
-        $this->db->join('tab_admin', 'tab_admin.id_admin = tab_artikel_detail.admin_id', 'left');
+        $this->db->join('tab_user', 'tab_user.id_user = tab_artikel_detail.admin_id', 'left');
         $this->db->join('tab_artikel_kategori', 'tab_artikel_kategori.id_kategori = tab_artikel_detail.kategori_artikel', 'left');
         $this->db->where('tab_artikel_detail.id_artikel', $id);
 
@@ -58,9 +58,9 @@ class Artikel_model extends CI_Model
 
     public function getLatestArticles($limit = 10)
     {
-        $this->db->select('tab_artikel_detail.*, tab_artikel_kategori.nama_kategori, tab_admin.nama');
+        $this->db->select('tab_artikel_detail.*, tab_artikel_kategori.nama_kategori, tab_user.nama');
         $this->db->from('tab_artikel_detail');
-        $this->db->join('tab_admin', 'tab_admin.id_admin = tab_artikel_detail.admin_id', 'left');
+        $this->db->join('tab_user', 'tab_user.id_user = tab_artikel_detail.admin_id', 'left');
         $this->db->join('tab_artikel_kategori', 'tab_artikel_kategori.id_kategori = tab_artikel_detail.kategori_artikel', 'left');
         $this->db->order_by('tab_artikel_detail.tgl_pub_artikel', 'DESC'); // Urutkan berdasarkan tanggal terbaru
         $this->db->limit($limit); // Batasi jumlah artikel
@@ -71,7 +71,7 @@ class Artikel_model extends CI_Model
     private function _publik($kategori = null, $keyword = null)
     {
         $this->db->from('tab_artikel_detail');
-        $this->db->join('tab_admin', 'tab_admin.id_admin = tab_artikel_detail.admin_id', 'left');
+        $this->db->join('tab_user', 'tab_user.id_user = tab_artikel_detail.admin_id', 'left');
         $this->db->join('tab_artikel_kategori', 'tab_artikel_kategori.id_kategori = tab_artikel_detail.kategori_artikel', 'left');
         if ($kategori) {
             $this->db->where('tab_artikel_detail.kategori_artikel', (int) $kategori);
@@ -83,7 +83,7 @@ class Artikel_model extends CI_Model
 
     public function listPublik($kategori, $keyword, $limit, $offset)
     {
-        $this->db->select('tab_artikel_detail.*, tab_artikel_kategori.nama_kategori, tab_admin.nama');
+        $this->db->select('tab_artikel_detail.*, tab_artikel_kategori.nama_kategori, tab_user.nama');
         $this->_publik($kategori, $keyword);
         $this->db->order_by('tab_artikel_detail.tgl_pub_artikel', 'DESC')->order_by('tab_artikel_detail.id_artikel', 'DESC');
         return $this->db->limit((int) $limit, (int) $offset)->get()->result_array();
@@ -107,7 +107,7 @@ class Artikel_model extends CI_Model
 
     public function terkait($id, $kategori, $limit = 3)
     {
-        $this->db->select('tab_artikel_detail.*, tab_artikel_kategori.nama_kategori, tab_admin.nama');
+        $this->db->select('tab_artikel_detail.*, tab_artikel_kategori.nama_kategori, tab_user.nama');
         $this->_publik();
         $this->db->where('tab_artikel_detail.id_artikel !=', (int) $id);
         $this->db->order_by('(tab_artikel_detail.kategori_artikel = ' . (int) $kategori . ')', 'DESC', FALSE);
@@ -121,7 +121,7 @@ class Artikel_model extends CI_Model
         return $this->db->select('a.id_artikel, a.judul_artikel, a.tgl_pub_artikel, a.photo_artikel, k.nama_kategori, ad.nama AS penulis')
             ->from('tab_artikel_detail a')
             ->join('tab_artikel_kategori k', 'k.id_kategori = a.kategori_artikel', 'left')
-            ->join('tab_admin ad', 'ad.id_admin = a.admin_id', 'left')
+            ->join('tab_user ad', 'ad.id_user = a.admin_id', 'left')
             ->order_by('a.tgl_pub_artikel', 'DESC')->order_by('a.id_artikel', 'DESC')
             ->get()->result_array();
     }

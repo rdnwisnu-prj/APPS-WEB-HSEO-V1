@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
 
-/** Helper render form Tabler. $row = array nilai (edit) atau []. */
+/** Helper render form (komponen Bootstrap 5 / template Sales-CRM). $row = array nilai (edit) atau []. */
 
 if (!function_exists('a_val')) {
     function a_val($row, $name, $def = '')
@@ -66,25 +66,39 @@ if (!function_exists('f_check')) {
 if (!function_exists('f_file')) {
     function f_file($name, $label, $current = '', $folder = 'training', $o = [])
     {
-        $prev = $current ? '<div class="mb-2"><img src="' . base_url('uploads/img/' . $folder . '/' . $current) . '" alt="" style="max-height:90px;border-radius:8px"></div>' : '';
+        $prev = $current ? '<div class="mb-2"><img src="' . base_url('uploads/img/' . $folder . '/' . $current) . '" alt="" style="max-height:90px;border:1px solid var(--bs-border-color)"></div>' : '';
         return '<div class="col-md-' . ($o['col'] ?? 12) . '"><label class="form-label" for="f_' . $name . '">' . html_escape($label) . '</label>' . $prev
             . '<input class="form-control" id="f_' . $name . '" type="file" name="' . $name . '" accept=".jpg,.jpeg,.png,.webp"><small class="form-text text-muted d-block">JPG/PNG/WebP, maks 2 MB.</small></div>';
+    }
+}
+
+if (!function_exists('chip_class')) {
+    /** Peta nada status (ok|warn|err|info|mute) atau kelas lama ke badge native template Sales-CRM (badge-soft-*). */
+    function chip_class($tone)
+    {
+        $map = [
+            'badge-soft-success' => 'success', 'badge-soft-warning' => 'warning', 'badge-soft-danger' => 'danger',
+            'badge-soft-info' => 'info', 'badge-soft-primary' => 'primary', 'badge-soft-secondary' => 'secondary',
+            'ok' => 'success', 'warn' => 'warning', 'err' => 'danger', 'info' => 'info', 'mute' => 'secondary',
+        ];
+        return 'badge badge-soft-' . ($map[$tone] ?? 'secondary');
     }
 }
 
 if (!function_exists('badge_status')) {
     function badge_status($s)
     {
-        $m = ['baru' => 'badge-soft-warning', 'dikonfirmasi' => 'badge-soft-info', 'lunas' => 'badge-soft-success', 'batal' => 'badge-soft-danger',
-              'buka' => 'badge-soft-success', 'penuh' => 'badge-soft-danger', 'selesai' => 'badge-soft-secondary'];
-        return '<span class="badge ' . ($m[$s] ?? 'badge-soft-secondary') . '">' . html_escape(ucfirst($s)) . '</span>';
+        $reg = reg_status_map();
+        $m = ['buka' => 'ok', 'penuh' => 'err', 'selesai' => 'mute'];
+        $tone = isset($reg[$s]) ? $reg[$s][2] : ($m[$s] ?? 'mute');
+        return '<span class="' . chip_class($tone) . '">' . html_escape(isset($reg[$s]) ? $reg[$s][0] : ucfirst($s)) . '</span>';
     }
 }
 
 if (!function_exists('badge_aktif')) {
     function badge_aktif($on, $yes = 'Aktif', $no = 'Nonaktif')
     {
-        return $on ? '<span class="badge badge-soft-success">' . $yes . '</span>' : '<span class="badge badge-soft-secondary">' . $no . '</span>';
+        return $on ? '<span class="' . chip_class('ok') . '">' . $yes . '</span>' : '<span class="' . chip_class('mute') . '">' . $no . '</span>';
     }
 }
 
@@ -95,19 +109,20 @@ if (!function_exists('aksi_tabel')) {
      */
     function aksi_tabel(array $items)
     {
-        $h = '<div class="dropdown table-action"><button class="action-icon btn btn-xs shadow btn-icon btn-outline-light" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="ti ti-dots-vertical"></i></button><ul class="dropdown-menu dropdown-menu-right">';
+        $h = '<div class="dropdown table-action"><a href="javascript:void(0);" class="btn btn-icon btn-sm btn-outline-light shadow" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Aksi"><i class="ti ti-dots-vertical"></i></a><ul class="dropdown-menu dropdown-menu-end p-2">';
         foreach ($items as $i) {
-            $h .= '<li><a class="dropdown-item ' . ($i[3] ?? '') . '" href="' . $i[1] . '"><i class="ti ' . ($i[2] ?? 'ti-point') . ' me-2 text-muted"></i>' . html_escape($i[0]) . '</a></li>';
+            $h .= '<li><a class="dropdown-item d-flex align-items-center ' . ($i[3] ?? '') . (strpos($i[3] ?? '', 'btn-destroy') !== false ? ' text-danger' : '') . '" href="' . $i[1] . '"><i class="ti ' . ($i[2] ?? 'ti-point') . ' me-1"></i>' . html_escape($i[0]) . '</a></li>';
         }
         return $h . '</ul></div>';
     }
 }
 
 if (!function_exists('aksi_ubah_hapus')) {
-    function aksi_ubah_hapus($ubahUrl, $hapusUrl, array $extra = [])
+    /** $ubahClass: kelas tambahan tautan Ubah (mis. 'js-oc' = buka di offcanvas). */
+    function aksi_ubah_hapus($ubahUrl, $hapusUrl, array $extra = [], $ubahClass = '')
     {
         $items = $extra;
-        $items[] = ['Ubah', $ubahUrl, 'ti-pencil'];
+        $items[] = ['Ubah', $ubahUrl, 'ti-pencil', $ubahClass];
         $items[] = ['Hapus', $hapusUrl, 'ti-trash', 'btn-destroy'];
         return aksi_tabel($items);
     }
@@ -117,7 +132,7 @@ if (!function_exists('btn_hapus')) {
     /** Kompatibilitas: tautan konfirmasi SweetAlert (POST via proses.js). */
     function btn_hapus($url, $label = 'Hapus')
     {
-        return '<a class="btn btn-sm btn-outline-danger btn-destroy" href="' . $url . '">' . $label . '</a>';
+        return '<a class="btn btn-sm btn-danger btn-destroy" href="' . $url . '">' . $label . '</a>';
     }
 }
 
@@ -126,7 +141,7 @@ if (!function_exists('f_seo_card')) {
     function f_seo_card($row = [])
     {
         $cnt = function ($id, $max) { return '<small class="form-text text-muted d-block">Rekomendasi ±' . $max . ' karakter · <span data-seo-count="' . $id . '" data-max="' . $max . '">0</span> karakter</small>'; };
-        return '<div class="card"><div class="card-header border-bottom"><h5 class="card-title mb-0">Pengaturan SEO</h5></div><div class="card-body"><div class="row g-3">'
+        return '<div class="card"><div class="card-header"><h5 class="card-title mb-0">Pengaturan SEO</h5></div><div class="card-body"><div class="row g-3">'
             . f_input('title', 'SEO: Judul Halaman', $row, ['attr' => 'maxlength="255"', 'hint' => 'Kosongkan untuk memakai judul konten.']) . $cnt('f_title', 60)
             . f_input('meta_keyword', 'SEO: Keyword', $row, ['attr' => 'maxlength="500"', 'hint' => 'Pisahkan dengan koma. Untuk kebutuhan internal, bukan faktor ranking Google.'])
             . f_textarea('meta_desc', 'SEO: Deskripsi', $row, ['rows' => 3, 'hint' => 'Kosongkan untuk memakai ringkasan konten.']) . $cnt('f_meta_desc', 160)

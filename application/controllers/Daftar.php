@@ -3,6 +3,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Daftar extends CI_Controller
 {
+    const TOKEN_MAKS = 10;
+
     const TEKS = ['nama', 'email', 'telp', 'perusahaan', 'jabatan', 'kota', 'catatan', 'nik', 'tempat_lahir', 'tgl_lahir', 'jenis_kelamin', 'pendidikan', 'alamat'];
 
     public function __construct()
@@ -28,7 +30,8 @@ class Daftar extends CI_Controller
         $data['form'] = [
             'id_training' => $idTraining, 'id_jadwal' => $idJadwal, 'jumlah_peserta' => 1, 'metode_bayar' => 'wa',
         ] + array_fill_keys(self::TEKS, '');
-        $data['errors'] = '';
+        $data['errors'] = (string) $this->session->flashdata('daftar_error');
+        $data['form_token'] = $this->tokenBaru();
         $data['start'] = ($idTraining && $idJadwal) ? 1 : 0;
         $this->render($data);
     }
@@ -39,6 +42,20 @@ class Daftar extends CI_Controller
             redirect('daftar');
         }
         $this->Pendaftaran_model->expireHold();
+
+        // token sekali pakai: cegah kirim ganda (refresh/back/double-click)
+        $token = (string) $this->input->post('_dt');
+        $tokens = (array) $this->session->userdata('daftar_tokens');
+        $selesai = (array) $this->session->userdata('daftar_selesai');
+        if (!in_array($token, $tokens, true)) {
+            if ($token !== '' && isset($selesai[$token])) {
+                $this->session->set_flashdata('daftar_notice', 'Pendaftaran ini sudah tersimpan sebelumnya.');
+                redirect(reg_url_status($selesai[$token]), 'location', 303);
+            }
+            $this->session->set_flashdata('daftar_error', 'Sesi formulir sudah berakhir. Silakan isi ulang formulir.');
+            redirect('daftar', 'location', 303);
+        }
+
         $this->form_validation->set_rules('id_training', 'Pelatihan', 'required|integer');
         $this->form_validation->set_rules('nama', 'Nama', 'required|max_length[150]');
         $this->form_validation->set_rules('email', 'Email', 'required|valid_email|max_length[150]');
@@ -78,8 +95,17 @@ class Daftar extends CI_Controller
             $data['form'] = $this->input->post(null, false) ?: [];
             $data['form'] += ['id_training' => 0, 'id_jadwal' => 0, 'jumlah_peserta' => 1, 'metode_bayar' => 'wa'] + array_fill_keys(self::TEKS, '');
             $data['errors'] = trim(strip_tags(validation_errors(' ', ' '))) . ' ' . $extra;
+            $data['form_token'] = $token; // belum dipakai, tetap berlaku
             $data['start'] = 1;
             return $this->render($data);
+        }
+
+        // pendaftar yang sama (email + batch) yang masih aktif: jangan buat baris baru
+        $dup = $this->Pendaftaran_model->cariDuplikat($this->input->post('email'), $training['id_training'], $jadwal ? $jadwal['id_jadwal'] : 0);
+        if ($dup) {
+            // jangan buka halaman status milik pendaftaran lain (cegah kebocoran data via email orang lain)
+            $this->session->set_flashdata('daftar_error', 'Email ini sudah terdaftar untuk pelatihan/batch yang sama. Gunakan tautan status yang Anda terima, atau hubungi admin via WhatsApp.');
+            redirect('daftar', 'location', 303);
         }
 
         $kode = $this->Pendaftaran_model->create([
@@ -100,23 +126,47 @@ class Daftar extends CI_Controller
             'jenis_kelamin' => $this->input->post('jenis_kelamin'),
             'pendidikan' => $this->input->post('pendidikan'),
             'alamat' => $this->input->post('alamat'),
-            'hold_sampai' => date('Y-m-d H:i:s', time() + max(1, (int) hx_setting('hold_hari', 3)) * 86400),
         ]);
-        redirect('daftar/sukses/' . $kode);
+        $this->tokenPakai($token, $kode);
+        $this->session->set_flashdata('daftar_baru', $kode); // pemicu pengalihan WhatsApp sekali saja
+        redirect(reg_url_status($kode), 'location', 303);
     }
 
+    /** Halaman status/panel peserta (belum punya akun). Wajib token HMAC ?t= */
     public function sukses($kode = '')
     {
+        $this->Pendaftaran_model->expireHold();
         $reg = $this->Pendaftaran_model->getByKode($kode);
-        if (!$reg) {
+        if (!$reg || !reg_token_valid($reg['kode_reg'], $this->input->get('t'))) {
             show_404();
         }
-        $data = $this->baseData('Pendaftaran Berhasil');
+        $data = $this->baseData('Status Pendaftaran');
         $data['reg'] = $reg;
+        $data['sisa'] = $reg['status'] === 'baru' ? reg_sisa_detik($reg) : 0;
+        $data['notice'] = (string) $this->session->flashdata('daftar_notice');
+        $data['auto_wa'] = $reg['status'] === 'baru' && $this->session->flashdata('daftar_baru') === $reg['kode_reg'];
         $this->load->view('layouts/hseo_header', $data);
         $this->load->view('layouts/hseo_breadcrumb', $data);
         $this->load->view('daftar-sukses', $data);
         $this->load->view('layouts/hseo_footer', $data);
+    }
+
+    private function tokenBaru()
+    {
+        $tokens = (array) $this->session->userdata('daftar_tokens');
+        $t = bin2hex(random_bytes(16));
+        $tokens[] = $t;
+        $this->session->set_userdata('daftar_tokens', array_slice($tokens, -self::TOKEN_MAKS));
+        return $t;
+    }
+
+    /** Habiskan token; ingat kode hasilnya agar kirim ulang diarahkan ke halaman status. */
+    private function tokenPakai($token, $kode)
+    {
+        $tokens = array_values(array_diff((array) $this->session->userdata('daftar_tokens'), [$token]));
+        $selesai = (array) $this->session->userdata('daftar_selesai');
+        $selesai[$token] = $kode;
+        $this->session->set_userdata(['daftar_tokens' => $tokens, 'daftar_selesai' => array_slice($selesai, -self::TOKEN_MAKS, null, true)]);
     }
 
     private function baseData($judul)

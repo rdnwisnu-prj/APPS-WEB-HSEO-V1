@@ -5,7 +5,7 @@ $konfig = $konfig ?? [];
     <div class="hx-container">
         <div class="cols">
             <div>
-                <div class="brand"><?php if (!empty($konfig['logo']) && is_file(FCPATH . 'uploads/img/' . $konfig['logo'])) : ?><img src="<?= base_url('uploads/img/' . $konfig['logo']) ?>" alt="" style="height:48px;background:#fff;border-radius:8px;padding:4px"><?php else : ?><i class="fas fa-shield-alt" style="color:var(--green)"></i> <?= html_escape($konfig['nama_web'] ?? 'HSEO') ?><?php endif; ?></div>
+                <div class="brand"><?php if (!empty($konfig['logo']) && is_file(FCPATH . 'uploads/img/' . $konfig['logo'])) : ?><img src="<?= base_url('uploads/img/' . $konfig['logo']) ?>" alt="<?= html_escape($konfig['nama_web'] ?? 'Cakra Training Center') ?>" style="height:48px;background:#fff;border-radius:8px;padding:4px"><?php else : ?><span class="hx-wordmark on-dark"><span class="mk" aria-hidden="true">CTC</span><span class="nm"><?= html_escape(!empty($konfig['nama_web']) ? $konfig['nama_web'] : 'Cakra Training Center') ?></span></span><?php endif; ?></div>
                 <p><?= html_escape($konfig['tag_web'] ?? '') ?></p>
                 <p><?= html_escape($konfig['deskripsi_web'] ?? '') ?></p>
                 <div class="hx-social">
@@ -44,14 +44,14 @@ $konfig = $konfig ?? [];
                 </ul>
             </div>
         </div>
-        <div class="hx-copy">&copy; <?= date('Y') ?> <?= html_escape($konfig['nama_web'] ?? 'HSEO') ?>. Hak cipta dilindungi.</div>
+        <div class="hx-copy">&copy; <?= date('Y') ?> <?= html_escape(!empty($konfig['nama_web']) ? $konfig['nama_web'] : 'Cakra Training Center') ?>. Hak cipta dilindungi.</div>
     </div>
 </footer>
 <?php $pics = wa_pics(); if ($pics) : ?>
 <div class="hx-wa-wrap">
     <div class="hx-wa-pop" id="hx-wa-pop" hidden>
         <b>Chat Marketing</b>
-        <?php foreach ($pics as $p) : ?><a href="<?= wa_link($p['nomor'], 'Halo ' . $p['nama'] . ', saya ingin bertanya tentang pelatihan HSEO.') ?>" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> <?= html_escape($p['nama']) ?></a><?php endforeach; ?>
+        <?php foreach ($pics as $p) : ?><a href="<?= wa_link($p['nomor'], 'Halo ' . $p['nama'] . ', saya ingin bertanya tentang pelatihan di Cakra Training Center.') ?>" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> <?= html_escape($p['nama']) ?></a><?php endforeach; ?>
     </div>
     <button class="hx-wa" type="button" id="hx-wa-btn" aria-label="WhatsApp marketing" aria-expanded="false"><i class="fab fa-whatsapp"></i></button>
 </div>
@@ -59,6 +59,6 @@ $konfig = $konfig ?? [];
 <?php endif; ?>
 <script src="<?= base_url('assets/medicate/js/jquery.min.js') ?>"></script>
 <script src="<?= base_url('assets/medicate/js/bootstrap.min.js') ?>"></script>
-<script src="<?= base_url('assets/hseo/js/hseo.js') ?>?v=5"></script>
+<script src="<?= base_url('assets/hseo/js/hseo.js') ?>?v=6"></script>
 </body>
 </html>

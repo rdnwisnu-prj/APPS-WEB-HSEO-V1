@@ -1,30 +1,18 @@
-<div class="content-wrapper">
-    <!-- Content -->
 
-    <div class="container-fluid flex-grow-1 container-p-y">
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
-    <div>
-        <h4 class="mb-1"><?php echo $heading;?></h4>
-        <nav aria-label="breadcrumb"><ol class="breadcrumb mb-0 p-0"><li class="breadcrumb-item"><a href="<?= base_url('Admin/Panel') ?>">Admin</a></li><li class="breadcrumb-item active"><?php echo $heading;?></li></ol></nav>
-    </div>
-    <div class="d-flex gap-2">
-                <a href="<?php echo base_url()?>Admin/Ads" class="btn btn-primary">Lihat
-                    Data</a>
-            </div>
-</div>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap"><div><h4 class="mb-1"><?php echo $heading;?></h4><nav aria-label="breadcrumb"><ol class="breadcrumb mb-0 p-0"><li class="breadcrumb-item"><a href="<?= base_url('Admin/Panel') ?>">Admin</a></li><li class="breadcrumb-item active"><?php echo $heading;?></li></ol></nav></div><div class="gap-2 d-flex align-items-center flex-wrap"><a href="<?php echo base_url()?>Admin/Ads" class="btn btn-primary"><i class="ti ti-list me-1"></i>Lihat Data</a></div></div>
 
         <?php if ($this->session->flashdata('success')): ?>
-        <div class="flash-data" data-flashdata="<?= $this->session->flashdata('success'); ?>"></div>
+        <div class="flash-data" data-flashdata="<?= $this->session->flashdata('success'); ?>" hidden></div>
         <?php endif; ?>
 
         <?php if ($this->session->flashdata('error')): ?>
-        <div class="flash-failed" data-flashdata="<?= $this->session->flashdata('error'); ?>"></div>
+        <div class="flash-failed" data-flashdata="<?= $this->session->flashdata('error'); ?>" hidden></div>
         <?php endif; ?>
 
 
-        <div class="card ">
-            <div class="card-header border-bottom">
-                <h6 class="card-title mb-0 section-title">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
                     <?php echo $subheading;?></h6>
             </div>
             <div class="card-body">
@@ -62,7 +50,7 @@
                         <label for="img_ads" class="col-sm-3 col-form-label text-sm-end">Upload Iklan *
                         </label>
                         <div class="col-sm-9">
-                            <input class="form-control mb-1 " type="file" id="formFile" name="img_ads" />
+                            <input class="form-control mb-1" type="file" id="formFile" name="img_ads" />
                             <p class=""><em>(Hanya mendukung format JPG, JPEG, dan PNG dengan maksimal
                                     ukuran 500kb.)</em></p>
                         </div>
@@ -73,7 +61,7 @@
                             Client *
                         </label>
                         <div class="col-sm-9">
-                            <input class="form-control " type="text" id="nama_client" name="nama_client"
+                            <input class="form-control" type="text" id="nama_client" name="nama_client"
                                 value="<?= $iklan['nama_client']; ?>" />
                             <small class="form-text text-danger"><?= form_error('nama_client') ?></small>
                         </div>
@@ -84,19 +72,19 @@
                             Gambar
                         </label>
                         <div class="col-sm-9">
-                            <input class="form-control " type="text" id="link_ads" name="link_ads"
+                            <input class="form-control" type="text" id="link_ads" name="link_ads"
                                 value="<?= $iklan['link_ads']; ?>" />
                         </div>
                     </div>
 
-                    <div class="row mb-6">
+                    <div class="row mb-4">
                         <label class="col-sm-3 col-form-label text-sm-end" for="basic-default-name"></label>
                         <div class="col-sm-9">
-                            <button type="submit" class="btn btn-primary pull-left ">Submit</button>
+                            <button type="submit" class="btn btn-primary">Submit</button>
                         </div>
                     </div>
                 </form>
             </div>
         </div>
 
-    </div>
+    

@@ -21,7 +21,7 @@ foreach ($albums as $a) {
 ?>
 <section class="hx-section alt">
     <div class="hx-container">
-        <div class="hx-head"><span class="hx-eyebrow">Dokumentasi</span><h2>Dokumentasi kegiatan HSEO</h2><p>Dokumentasi pelatihan 2 tahun terakhir. Klik thumbnail untuk melihat foto dan video per batch.</p></div>
+        <div class="hx-head"><span class="hx-eyebrow">Dokumentasi</span><h2>Dokumentasi kegiatan Cakra Training Center</h2><p>Dokumentasi pelatihan 2 tahun terakhir. Klik thumbnail untuk melihat foto dan video per batch.</p></div>
         <?php if (!$albums) : ?><p style="color:var(--muted)">Belum ada dokumentasi.</p><?php endif; ?>
         <div class="hx-thumbs">
             <?php foreach ($albums as $a) : ?>

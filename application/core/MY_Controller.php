@@ -74,6 +74,7 @@ abstract class Admin_Konten_Controller extends Admin_Controller
     protected $setAdmin = null; // kolom yang diisi id admin login saat tambah
     protected $rules = [];    // [field, label, rules]
     protected $seo = false;   // true = tampilkan card "Pengaturan SEO" (kolom title/meta_keyword/meta_desc)
+    protected $offcanvas = false; // true = tambah/ubah dibuka di offcanvas (assets/js/offcanvas-crud.js)
 
     public function __construct()
     {
@@ -89,8 +90,8 @@ abstract class Admin_Konten_Controller extends Admin_Controller
 
     public function index()
     {
-        $data = ['rows' => $this->rows(), 'cols' => $this->cols, 'cls' => get_class($this), 'pk' => $this->pk(), 'img' => $this->imgField, 'imgFolder' => $this->imgFolder, 'rowLinks' => $this->rowLinks];
-        $data['page_actions'] = '<a class="btn btn-primary" href="' . base_url('Admin/' . get_class($this) . '/form') . '"><i class="ti ti-plus"></i> Tambah</a>';
+        $data = ['rows' => $this->rows(), 'cols' => $this->cols, 'cls' => get_class($this), 'pk' => $this->pk(), 'img' => $this->imgField, 'imgFolder' => $this->imgFolder, 'rowLinks' => $this->rowLinks, 'offcanvas' => $this->offcanvas];
+        $data['page_actions'] = '<a class="btn btn-primary' . ($this->offcanvas ? ' js-oc' : '') . '" href="' . base_url('Admin/' . get_class($this) . '/form') . '"><i class="ti ti-plus"></i> Tambah</a>';
         $this->page('admin_v2/konten/index', $data, $this->judul);
     }
 

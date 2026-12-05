@@ -6,7 +6,7 @@ $next = $jadwal[0] ?? null;
 <section class="hx-section" style="padding-top:50px">
     <div class="hx-container hx-detail">
         <div class="main">
-            <div class="hx-hero-img"><img src="<?= img_training($t['gambar']) ?>" alt="<?= html_escape($t['judul_training']) ?>"></div>
+            <div class="hx-hero-img"><img src="<?= img_training($t['gambar']) ?>" alt="<?= html_escape($t['judul_training']) ?>" width="600" height="800" decoding="async"></div>
 
             <section>
                 <span class="hx-badge"><?= html_escape($t['nama_kategori']) ?></span>
@@ -85,7 +85,7 @@ $next = $jadwal[0] ?? null;
         <div class="hx-head"><h2>Pelatihan Terkait</h2></div>
         <div class="hx-grid g3">
             <?php foreach ($terkait as $r) : ?>
-                <article class="hx-card rv"><a class="thumb" href="<?= base_url('training/' . $r['slug_training']) ?>"><img src="<?= img_training($r['gambar']) ?>" alt="" loading="lazy"></a>
+                <article class="hx-card rv"><a class="thumb" href="<?= base_url('training/' . $r['slug_training']) ?>"><img src="<?= img_training($r['gambar']) ?>" alt="<?= html_escape($r['judul_training']) ?>" width="600" height="800" loading="lazy" decoding="async"></a>
                     <div class="body"><h3><a href="<?= base_url('training/' . $r['slug_training']) ?>"><?= html_escape($r['judul_training']) ?></a></h3><p><?= html_escape($r['ringkasan']) ?></p></div></article>
             <?php endforeach; ?>
         </div>

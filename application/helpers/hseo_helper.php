@@ -73,7 +73,11 @@ if (!function_exists('harga_training')) {
 if (!function_exists('img_training')) {
     function img_training($file)
     {
-        return $file ? base_url('uploads/img/training/' . $file) : base_url('assets/hseo/img/placeholder.svg');
+        $path = $file ? FCPATH . 'uploads/img/training/' . basename($file) : '';
+        if ($path !== '' && is_file($path)) {
+            return base_url('uploads/img/training/' . rawurlencode(basename($file))) . '?v=' . filemtime($path);
+        }
+        return base_url('assets/hseo/img/placeholder.svg');
     }
 }
 
@@ -128,7 +132,7 @@ if (!function_exists('hapus_gambar')) {
 }
 
 if (!function_exists('hx_setting')) {
-    /** Baca satu nilai pengaturan HSEO (tab_pengaturan_hseo), di-cache per request. */
+    /** Baca satu nilai pengaturan situs (tab_pengaturan_hseo), di-cache per request. */
     function hx_setting($key, $default = '')
     {
         static $all = null;
@@ -202,6 +206,130 @@ if (!function_exists('wa_pics')) {
     }
 }
 
+if (!function_exists('reg_status_map')) {
+    /** Satu-satunya sumber label & warna status pendaftaran: status => [label, kelas badge peserta, kelas badge admin]. */
+    function reg_status_map()
+    {
+        return [
+            'baru' => ['Menunggu Pembayaran', 'warn', 'badge-soft-warning'],
+            'dikonfirmasi' => ['Dikonfirmasi', 'warn', 'badge-soft-info'],
+            'lunas' => ['Pembayaran Terkonfirmasi', 'ok', 'badge-soft-success'],
+            'kedaluwarsa' => ['Kedaluwarsa', 'bad', 'badge-soft-secondary'],
+            'batal' => ['Dibatalkan', 'bad', 'badge-soft-danger'],
+        ];
+    }
+}
+
+if (!function_exists('reg_status_label')) {
+    function reg_status_label($status)
+    {
+        $m = reg_status_map();
+        return isset($m[$status]) ? $m[$status][0] : ucfirst((string) $status);
+    }
+}
+
+if (!function_exists('reg_status_efektif')) {
+    /** Status yang benar-benar berlaku: 'baru' yang melewati batas bayar dianggap 'kedaluwarsa' walau update DB belum jalan. */
+    function reg_status_efektif($reg)
+    {
+        if (($reg['status'] ?? '') === 'baru' && !empty($reg['hold_sampai']) && strtotime($reg['hold_sampai']) < time()) {
+            return 'kedaluwarsa';
+        }
+        return $reg['status'] ?? '';
+    }
+}
+
+if (!function_exists('reg_sisa_detik')) {
+    /** Sisa detik sampai batas bayar (dihitung server), 0 bila tidak ada/lewat. */
+    function reg_sisa_detik($reg)
+    {
+        return empty($reg['hold_sampai']) ? 0 : max(0, strtotime($reg['hold_sampai']) - time());
+    }
+}
+
+if (!function_exists('tgl_waktu_wib')) {
+    function tgl_waktu_wib($dt)
+    {
+        return $dt ? tgl_pendek($dt) . ' ' . date('H:i', strtotime($dt)) . ' WIB' : '-';
+    }
+}
+
+if (!function_exists('reg_secret')) {
+    function reg_secret()
+    {
+        $s = (string) getenv('HSEO_RESET_SECRET');
+        if ($s === '') {
+            $ci = get_instance();
+            $ci->config->load('hseo_secret', true, true);
+            $s = (string) $ci->config->item('reset_secret', 'hseo_secret');
+        }
+        return strlen($s) >= 32 ? $s : '';
+    }
+}
+
+if (!function_exists('reg_token')) {
+    /** Token HMAC untuk halaman status pendaftaran (tanpa login). Kosong bila secret belum diatur. */
+    function reg_token($kode)
+    {
+        $s = reg_secret();
+        return $s === '' ? '' : substr(hash_hmac('sha256', 'reg-status|' . $kode, $s), 0, 32);
+    }
+}
+
+if (!function_exists('reg_token_valid')) {
+    function reg_token_valid($kode, $token)
+    {
+        $t = reg_token($kode);
+        return $t !== '' && is_string($token) && hash_equals($t, $token);
+    }
+}
+
+if (!function_exists('reg_url_status')) {
+    function reg_url_status($kode)
+    {
+        return base_url('daftar/sukses/' . rawurlencode($kode)) . '?t=' . reg_token($kode);
+    }
+}
+
+if (!function_exists('wa_pesan_pendaftaran')) {
+    /** Pesan WhatsApp prefill setelah pendaftaran (tidak dikirim otomatis). */
+    function wa_pesan_pendaftaran($reg)
+    {
+        $batch = !empty($reg['tgl_mulai'])
+            ? trim(($reg['kode_batch'] ? $reg['kode_batch'] . ' - ' : '') . rentang_tgl($reg['tgl_mulai'], $reg['tgl_selesai']) . ($reg['lokasi'] ? ', ' . $reg['lokasi'] : ''))
+            : 'Belum ditentukan';
+        return "Halo Admin Cakra Training Center, saya sudah mendaftar pelatihan.\n"
+            . "Nama: {$reg['nama']}\nKode registrasi: {$reg['kode_reg']}\nPelatihan: {$reg['judul_training']}\nBatch: {$batch}\n"
+            . 'Jumlah peserta: ' . (int) $reg['jumlah_peserta'] . " orang\n"
+            . 'Metode pembayaran: ' . ($reg['metode_bayar'] === 'qris' ? 'QRIS' : 'Konfirmasi via WhatsApp') . "\n"
+            . 'Batas pembayaran: ' . tgl_waktu_wib($reg['hold_sampai']) . "\n"
+            . 'Mohon informasi pembayaran. Terima kasih.';
+    }
+}
+
+if (!function_exists('wa_pesan_kedaluwarsa')) {
+    function wa_pesan_kedaluwarsa($reg)
+    {
+        return "Halo Admin Cakra Training Center, pendaftaran saya dengan kode {$reg['kode_reg']} ({$reg['judul_training']}) atas nama {$reg['nama']} sudah kedaluwarsa karena melewati batas pembayaran 1x24 jam. Mohon bantuan untuk tindak lanjutnya. Terima kasih.";
+    }
+}
+
+if (!function_exists('hx_countdown_script')) {
+    /** Skrip hitung mundur untuk elemen [data-hx-countdown=detik]; dicetak sekali per halaman. */
+    function hx_countdown_script()
+    {
+        static $done = false;
+        if ($done) {
+            return '';
+        }
+        $done = true;
+        return '<script>(function(){var els=document.querySelectorAll("[data-hx-countdown]");if(!els.length)return;var t0=Date.now();var p=function(n){return n<10?"0"+n:n};'
+            . 'var tick=function(){var any=false;els.forEach(function(el){var s=Math.max(0,parseInt(el.getAttribute("data-hx-countdown"),10)-Math.floor((Date.now()-t0)/1000));'
+            . 'if(s>0){any=true;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);el.textContent=(d?d+" hari ":"")+p(h)+":"+p(m)+":"+p(s%60);}else{el.textContent="Waktu pembayaran habis";}});'
+            . 'if(any){setTimeout(tick,1000);}else{setTimeout(function(){location.reload();},2000);}};tick();})();</script>';
+    }
+}
+
 if (!function_exists('kuota_batch')) {
     /** Kuota efektif batch: nilai kuota batch atau default (maks. 45 slot). */
     function kuota_batch($jadwal)
@@ -238,7 +366,7 @@ if (!function_exists('kirim_email_akun')) {
         $ci = get_instance();
         $ci->load->library('email');
         $web = $ci->db->get('tab_konfig')->row_array();
-        $nama = $web['nama_web'] ?? 'HSEO';
+        $nama = $web['nama_web'] ?? 'Cakra Training Center';
         $from = $web['email_web'] ?? 'no-reply@localhost';
         $url = base_url('akun/masuk');
         $pw = $passwordPlain !== null
@@ -305,15 +433,11 @@ if (!function_exists('waktu_baca')) {
 }
 
 if (!function_exists('hx_favicon')) {
-    /** Tag favicon HSEO (satu sumber untuk situs, admin, dan auth). */
+    /** Tag favicon Cakra Training Center (satu sumber untuk situs, admin, dan auth). */
     function hx_favicon()
     {
         $b = base_url('assets/hseo/favicon/');
-        return '<link rel="icon" href="' . $b . 'favicon.ico" sizes="48x48">'
-            . '<link rel="icon" type="image/png" sizes="32x32" href="' . $b . 'icon-32.png">'
-            . '<link rel="icon" type="image/png" sizes="192x192" href="' . $b . 'icon-192.png">'
-            . '<link rel="apple-touch-icon" href="' . $b . 'apple-touch-icon.png">'
-            . '<link rel="manifest" href="' . $b . 'site.webmanifest">'
+        return '<link rel="icon" href="' . $b . 'favicon-cakra.png" sizes="48x48">'
             . '<meta name="theme-color" content="#0b2545">';
     }
 }

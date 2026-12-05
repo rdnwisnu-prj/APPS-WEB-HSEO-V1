@@ -1,27 +1,13 @@
-<div class="page-wrapper">
-
     <?php if ($this->session->flashdata('flash')): ?>
-    <div class="flash-data" data-flashdata="<?= $this->session->flashdata('flash'); ?>"></div>
+    <div class="flash-data" data-flashdata="<?= html_escape($this->session->flashdata('flash')); ?>" hidden></div>
     <?php endif; ?>
 
     <?php if ($this->session->flashdata('error')): ?>
-    <div class="flash-failed" data-flashdata="<?= $this->session->flashdata('error'); ?>"></div>
+    <div class="flash-failed" data-flashdata="<?= html_escape($this->session->flashdata('error')); ?>" hidden></div>
     <?php endif; ?>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap"><div><h4 class="mb-1">Target Sasaran Mutu</h4><nav aria-label="breadcrumb"><ol class="breadcrumb mb-0 p-0"><li class="breadcrumb-item"><?= $header;?></li><li class="breadcrumb-item active" aria-current="page"><?= $subheader;?></li></ol></nav></div></div>
 
-
-    <div class="content pb-0">
-        <div class="mb-4">
-            <h4 class="mb-1"><?= $header;?></h4>
-            <nav aria-label="breadcrumb">
-                <ol class="breadcrumb mb-0 p-0">
-                    <li class="breadcrumb-item"><a href="javascript: void(0);"><?= $header;?></a></li>
-                    <li class="breadcrumb-item"><a href="javascript: void(0);"><?= $subheader;?></a></li>
-                    <li class="breadcrumb-item active">Target Sasaran Mutu</li>
-                </ol>
-            </nav>
-        </div>
-
-        <!-- Filter Section -->
+<!-- Filter Section -->
         <div class="row mb-3">
             <div class="col-12">
                 <div class="card">
@@ -29,7 +15,7 @@
                         <form method="get" action="<?= base_url('Setting/Target') ?>" class="row g-3 align-items-end">
                             <div class="col-md-3">
                                 <label for="filter_tahun" class="form-label">Filter Tahun</label>
-                                <select class="form-control" name="tahun" id="filter_tahun">
+                                <select class="form-select" name="tahun" id="filter_tahun">
                                     <option value="">Semua Tahun</option>
                                     <?php for ($y = date('Y') - 1; $y <= date('Y') + 5; $y++): ?>
                                     <option value="<?= $y ?>"
@@ -41,7 +27,7 @@
                             </div>
                             <div class="col-md-3">
                                 <label for="filter_bulan" class="form-label">Filter Bulan</label>
-                                <select class="form-control" name="bulan" id="filter_bulan">
+                                <select class="form-select" name="bulan" id="filter_bulan">
                                     <option value="">Semua Bulan</option>
                                     <?php 
                                         $nama_bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -55,7 +41,7 @@
                             </div>
                             <div class="col-md-3">
                                 <label for="filter_user_id" class="form-label">Filter Karyawan</label>
-                                <select class="form-control" name="user_id" id="filter_user_id">
+                                <select class="form-select" name="user_id" id="filter_user_id">
                                     <option value="">Semua Karyawan</option>
                                     <?php foreach ($team as $t): ?>
                                     <option value="<?= $t['id_user']; ?>"
@@ -66,10 +52,10 @@
                                 </select>
                             </div>
                             <div class="col-md-3">
-                                <button type="submit" class="btn btn-primary me-2"><i class="ri-filter-line"></i>
+                                <button type="submit" class="btn btn-primary me-2"><i class="ti ti-filter"></i>
                                     Filter</button>
-                                <a href="<?= base_url('Setting/Target') ?>" class="btn btn-secondary"><i
-                                        class="ri-refresh-line"></i> Reset</a>
+                                <a href="<?= base_url('Setting/Target') ?>" class="btn btn-light"><i
+                                        class="ti ti-refresh"></i> Reset</a>
                             </div>
                         </form>
                     </div>
@@ -80,7 +66,7 @@
         <div class="row">
             <div class="col-12 col-lg-4">
                 <div class="card">
-                    <div class="card-header border-bottom d-flex align-items-center justify-content-between">
+                    <div class="card-header d-flex align-items-center justify-content-between">
                         <h5 class="card-title m-0"> <?= isset($edit_data) ? 'Edit' : 'Tambah' ?>
                             <?php echo $header;?>
                         </h5>
@@ -107,7 +93,7 @@
                             <div class="mb-3">
                                 <label for="user_id" class="form-label">Karyawan <span class="text-danger">
                                         *</span></label>
-                                <select class="form-control <?= form_error('user_id') ? 'is-invalid' : '' ?>"
+                                <select class="form-select <?= form_error('user_id') ? 'is-invalid' : '' ?>"
                                     name="user_id" id="filter_karyawan">
                                     <option value="">Pilih Karyawan</option>
                                     <?php foreach ($team as $t): ?>
@@ -126,7 +112,7 @@
                             <div class="mb-3">
                                 <label for="sarmut" class="form-label">Sasaran Mutu <span class="text-danger">
                                         *</span></label>
-                                <select class="form-control <?= form_error('sarmut') ? 'is-invalid' : '' ?>"
+                                <select class="form-select <?= form_error('sarmut') ? 'is-invalid' : '' ?>"
                                     name="sarmut" id="sarmut">
                                     <option value="">Pilih Sasaran Mutu</option>
                                     <?php foreach ($sarmut as $s): ?>
@@ -144,7 +130,7 @@
 
                             <div class="mb-3">
                                 <label for="tahun" class="form-label">Tahun <span class="text-danger">*</span></label>
-                                <select class="form-control <?= form_error('tahun') ? 'is-invalid' : '' ?>" name="tahun"
+                                <select class="form-select <?= form_error('tahun') ? 'is-invalid' : '' ?>" name="tahun"
                                     id="tahun">
                                     <option value="">Pilih Tahun</option>
                                     <?php for ($y = date('Y') - 1; $y <= date('Y') + 5; $y++): ?>
@@ -161,7 +147,7 @@
 
                             <div class="mb-3">
                                 <label for="bulan" class="form-label">Bulan <span class="text-danger">*</span></label>
-                                <select class="form-control select2form <?= form_error('bulan') ? 'is-invalid' : '' ?>"
+                                <select class="form-select select2form <?= form_error('bulan') ? 'is-invalid' : '' ?>"
                                     name="bulan" id="bulan">
                                     <option value="">Pilih Bulan</option>
                                     <?php 
@@ -201,7 +187,7 @@
                                 <?php if(isset($edit_data)): ?>
                                 <div class="row">
                                     <div class="col-6">
-                                        <button type="submit" class="btn btn-custom w-100">Update</button>
+                                        <button type="submit" class="btn btn-primary w-100">Update</button>
                                     </div>
                                     <div class="col-6">
                                         <a href="<?= base_url('Setting/Target') ?>"
@@ -209,8 +195,8 @@
                                     </div>
                                 </div>
                                 <?php else: ?>
-                                <button type="submit" class="btn btn-custom w-100"><i
-                                        class="ri ri-save-line align-bottom me-2"></i>
+                                <button type="submit" class="btn btn-primary w-100"><i
+                                        class="ti ti-device-floppy me-2"></i>
                                     Submit</button>
                                 <?php endif; ?>
                             </div>
@@ -225,8 +211,9 @@
                         <h5 class="card-title mb-0">Data <?= $header;?></h5>
                     </div>
                     <div class="card-body">
-                        <table id="general" class="table nowrap dt-responsive align-middle table-hover bordered-table">
-                            <thead>
+                        <div class="table-responsive">
+<table id="general" class="table table-nowrap">
+                            <thead class="thead-light">
                                 <tr>
                                     <th>No</th>
                                     <th>Marketing</th>
@@ -258,21 +245,21 @@
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-center" style="width: 10%;">
-                                        <div class="dropdown d-inline-block">
-                                            <button class="btn btn-soft-primary btn-sm dropdown" type="button"
+                                        <div class="dropdown table-action">
+                                            <button class="btn btn-icon btn-sm btn-outline-light shadow" aria-label="Aksi" type="button"
                                                 data-bs-toggle="dropdown" aria-expanded="false">
-                                                <i class="ri-more-fill align-middle"></i>
+                                                <i class="ti ti-dots-vertical"></i>
                                             </button>
-                                            <ul class="dropdown-menu dropdown-menu-right">
+                                            <ul class="dropdown-menu dropdown-menu-end">
                                                 <li><a class="dropdown-item"
                                                         href="<?= base_url(); ?>Setting/Target/edit/<?= $t['id_target']; ?>">
-                                                        <i class="ri-pencil-line align-bottom me-2 text-muted"></i>
+                                                        <i class="ti ti-pencil me-2 text-muted"></i>
                                                         Edit</a>
                                                 </li>
                                                 <li><a class="dropdown-item btn-destroy"
                                                         href="<?= base_url('Setting/Target/destroy/' . $t['id_target']); ?>">
                                                         <i
-                                                            class="ri-delete-bin-line align-bottom me-2 text-muted"></i>Delete</a>
+                                                            class="ti ti-trash me-2 text-muted"></i>Delete</a>
                                                 </li>
                                             </ul>
                                         </div>
@@ -281,11 +268,12 @@
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
+</div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+
 
     <script>
     document.addEventListener('DOMContentLoaded', function() {

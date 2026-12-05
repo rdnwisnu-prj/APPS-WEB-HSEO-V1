@@ -1,4 +1,4 @@
-/* HSEO design system — original, pure CSS. Loaded after bootstrap 5 (legacy page bodies keep working). */
+/* Cakra Training Center design system — original, pure CSS. Loaded after bootstrap 5 (legacy page bodies keep working). */
 :root{
   --navy:#0b2545; --navy-2:#13315c; --blue:#1d4ed8; --green:#1e9e5a; --green-d:#157a44; --green-l:#e6f6ee;
   --yellow:#ffc20e; --ink:#0f172a; --text:#334155; --muted:#64748b; --line:#e2e8f0; --bg:#f6f8fb; --white:#fff;
@@ -84,9 +84,8 @@ body.hx{margin:0;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,s
 /* cards */
 .hx-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;transition:transform .3s var(--ease),box-shadow .3s,border-color .3s}
 .hx-card:hover{transform:translateY(-6px);box-shadow:var(--shadow-l);border-color:transparent}
-.hx-card .thumb{aspect-ratio:16/10;background:linear-gradient(135deg,var(--navy-2),var(--navy));position:relative;overflow:hidden}
-.hx-card .thumb img{width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease)}
-.hx-card:hover .thumb img{transform:scale(1.06)}
+.hx-card .thumb{display:block;aspect-ratio:4/5;background:#eef2f7;position:relative;overflow:hidden}
+.hx-card .thumb img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
 .hx-card .thumb .ph{position:absolute;inset:0;display:grid;place-items:center;font-size:2.4rem;color:rgba(255,255,255,.35)}
 .hx-card .tag{position:absolute;left:12px;top:12px;background:var(--yellow);color:var(--navy);font-weight:700;font-size:.72rem;padding:4px 10px;border-radius:999px}
 .hx-card .body{padding:20px;display:flex;flex-direction:column;gap:10px;flex:1}
@@ -126,8 +125,8 @@ body.hx{margin:0;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,s
 /* detail */
 .hx-detail{display:grid;grid-template-columns:1fr 360px;gap:36px;align-items:start}
 .hx-detail .main section{margin-bottom:38px}.hx-detail h2{font-size:1.4rem;margin-bottom:14px}
-.hx-hero-img{border-radius:var(--radius);overflow:hidden;margin-bottom:30px;aspect-ratio:16/8;background:linear-gradient(135deg,var(--navy-2),var(--navy));display:grid;place-items:center;color:rgba(255,255,255,.3);font-size:4rem}
-.hx-hero-img img{width:100%;height:100%;object-fit:cover}
+.hx-hero-img{border-radius:var(--radius);overflow:hidden;margin:0 auto 30px;max-width:480px;aspect-ratio:3/4;background:#eef2f7;border:1px solid var(--line);display:grid;place-items:center;color:rgba(255,255,255,.3);font-size:4rem}
+.hx-hero-img img{display:block;width:100%;height:100%;object-fit:contain}
 .hx-check{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .hx-check li{display:flex;gap:12px;align-items:flex-start}.hx-check li::before{content:"\f00c";font-family:"Font Awesome 5 Free";font-weight:900;flex:0 0 24px;height:24px;border-radius:50%;background:var(--green-l);color:var(--green-d);display:grid;place-items:center;font-size:.7rem;margin-top:2px}
 .hx-num{counter-reset:n;list-style:none;padding:0;margin:0;display:grid;gap:10px}
@@ -442,4 +441,40 @@ body.hx{font-size:17.5px}
 .hx-search{gap:4px;min-height:48px}.hx-search input{padding:11px 8px!important}
 html:has(body.hx),body.hx{overflow-x:clip}
 @media (max-width:860px){.hx-nav:has(.hx-menu.open){-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}}
+@media (max-width:860px){.hx-menu{position:absolute;inset:auto 0 auto 0;top:100%;height:calc(100dvh - 100%);border-top:1px solid var(--line)}.hx-nav:has(.hx-menu.open) .hx-nav-cta{position:relative;z-index:2}}
 .hx-why .hx-eyebrow{color:#4ade80}
+
+/* ===== v6: hero lanskap (pola cakra + dua slot foto kegiatan) ===== */
+.hx-hero5 .hx-slide{min-height:clamp(560px,78vh,680px);background:linear-gradient(120deg,#07182e 0%,var(--navy) 55%,color-mix(in srgb,var(--navy) 70%,var(--green)) 130%)}
+.hx-hero5 .hx-slide::before{background:linear-gradient(100deg,rgba(7,24,46,.92) 22%,rgba(7,24,46,.6) 55%,rgba(13,74,52,.35) 100%),linear-gradient(0deg,rgba(7,24,46,.55),transparent 40%)}
+.hx-hero5 .hx-par-bg{background-size:cover;background-position:center 35%}
+.hx-hero5 .hx-hero-grid{position:relative;z-index:2}
+.hx-hero5 .hx-deco{display:none;position:absolute;z-index:1;right:-6%;top:50%;width:min(780px,62vw);aspect-ratio:1;transform:translateY(-50%);background:url('../img/banner/pattern-cakra.svg') center/contain no-repeat;pointer-events:none}
+.hx-hero5 .hx-deco::after{content:"";position:absolute;inset:-40% -60% -40% -10%;background:radial-gradient(circle at 1.4px 1.4px,rgba(255,255,255,.16) 1.2px,transparent 1.6px) 0 0/26px 26px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 60%);mask-image:linear-gradient(90deg,transparent,#000 60%);z-index:-1}
+.hx-hero5 .hx-hero-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center;padding-top:72px;padding-bottom:104px}
+.hx-hero5 h1{max-width:16ch;font-size:clamp(2.1rem,4.4vw,3.7rem)}
+.hx-hero5 .hx-hero-copy p{font-size:clamp(1.02rem,1.5vw,1.2rem);max-width:50ch}
+.hx-hero5 .hx-hero-photos{position:relative;aspect-ratio:1.18;max-width:640px;width:100%;justify-self:end}
+.hx-hero5 .ph{position:absolute;margin:0;border-radius:18px;overflow:hidden;border:5px solid rgba(255,255,255,.95);box-shadow:0 28px 60px rgba(0,0,0,.4);background:#13315c}
+.hx-hero5 .ph img{display:block;width:100%;height:100%;object-fit:cover}
+.hx-hero5 .ph-1{top:0;right:0;width:78%;aspect-ratio:4/3}
+.hx-hero5 .ph-2{bottom:0;left:0;width:58%;aspect-ratio:4/3;border-color:var(--yellow)}
+.hx-hero5 .hx-hero-photos::before{content:"";position:absolute;z-index:-1;right:-14px;top:-14px;width:46%;aspect-ratio:1;border-radius:22px;background:var(--green);opacity:.55}
+@media (prefers-reduced-motion:no-preference){.hx-hero5 .ph-1{animation:hxFloat 7s ease-in-out infinite}.hx-hero5 .ph-2{animation:hxFloat 8s ease-in-out -3s infinite}}
+@keyframes hxFloat{50%{transform:translateY(-8px)}}
+@media (max-width:1024px){
+  .hx-hero5 .hx-hero-grid{grid-template-columns:1fr;padding-top:56px;padding-bottom:96px}
+  .hx-hero5 h1,.hx-hero5 .hx-hero-copy p{max-width:none}
+  .hx-hero5 .hx-hero-photos{justify-self:start;max-width:560px;aspect-ratio:1.45}
+  .hx-hero5 .hx-slide{min-height:0}.hx-hero5 .hx-sl-nav{display:none}
+  .hx-hero5 .hx-deco{width:90vw;right:-30%;top:30%;opacity:.7}
+}
+@media (max-width:560px){
+  .hx-hero5 .hx-hero-grid{padding-top:40px;padding-bottom:88px}
+  .hx-hero5 .hx-hero-photos{aspect-ratio:1.6}
+  .hx-hero5 .ph{border-width:3px;border-radius:12px}
+  .hx-hero5 .hx-cta .hx-btn{flex:1 1 100%}
+  .hx-hero5 .hx-par-bg{background-position:70% center}
+  .hx-hero5 .hx-slide::before{background:linear-gradient(180deg,rgba(7,24,46,.9) 0%,rgba(7,24,46,.78) 60%,rgba(7,24,46,.6) 100%)}
+}
+.hx-hero5 .hx-dots{bottom:64px}

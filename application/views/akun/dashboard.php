@@ -1,52 +1,52 @@
 <?php
-$badge = ['lunas' => 'ok', 'baru' => 'warn', 'dikonfirmasi' => 'warn', 'batal' => 'bad'];
-$label = ['lunas' => 'Lunas', 'baru' => 'Menunggu pembayaran', 'dikonfirmasi' => 'Dikonfirmasi', 'batal' => 'Batal'];
-$lunas = array_values(array_filter($riwayat, function ($r) { return $r['status'] === 'lunas'; }));
+$n = ['total' => count($riwayat), 'lunas' => 0, 'baru' => 0];
+foreach ($riwayat as $r) {
+    if (isset($n[$r['status']])) {
+        $n[$r['status']]++;
+    }
+}
+$stat = [
+    ['Total Pendaftaran', $n['total'], 'ti-clipboard-list', 'primary'],
+    ['Terkonfirmasi', $n['lunas'], 'ti-circle-check', 'success'],
+    ['Menunggu Pembayaran', $n['baru'], 'ti-clock', 'warning'],
+    ['Sertifikat', $jml_sertifikat, 'ti-certificate', 'info'],
+];
 ?>
-<?php if ($this->session->flashdata('success')) : ?><div data-flash="<?= html_escape($this->session->flashdata('success')) ?>"></div><div class="hx-container" style="padding-top:20px"><div class="hx-alert"><?= html_escape($this->session->flashdata('success')) ?></div></div><?php endif; ?>
-<section class="hx-section alt" style="padding-top:40px">
-    <div class="hx-container">
-        <div class="hx-tabs"><a class="on" href="#riwayat">Riwayat</a><a href="#berkas">Berkas Persyaratan</a><a href="#materi">Materi</a><a href="#sertifikat">Sertifikat</a><a href="<?= base_url('akun/password') ?>">Ganti Password</a></div>
+<div class="card mb-4"><div class="card-body">
+    <h5 class="mb-1">Halo, <?= html_escape($me['nama']) ?></h5>
+    <p class="mb-0 text-muted">Selamat datang di panel peserta Cakra Training Center.</p>
+</div></div>
 
-        <div class="hx-panel" id="riwayat" style="margin-bottom:24px">
-            <h3>Halo, <?= html_escape($me['nama']) ?></h3>
-            <h4 style="margin-top:20px">Riwayat pelatihan</h4>
-            <?php if (!$riwayat) : ?><p style="color:var(--muted)">Belum ada pendaftaran.</p><?php else : ?>
-            <div style="overflow-x:auto"><table class="hx-table"><thead><tr><th>Kode</th><th>Pelatihan</th><th>Batch</th><th>Status</th><th>Grup WA</th></tr></thead><tbody>
-                <?php foreach ($riwayat as $r) : ?><tr>
-                    <td><?= html_escape($r['kode_reg']) ?></td><td><?= html_escape($r['judul_training']) ?></td>
-                    <td><?= $r['tgl_mulai'] ? rentang_tgl($r['tgl_mulai'], $r['tgl_selesai']) : '-' ?></td>
-                    <td><span class="hx-tag <?= $badge[$r['status']] ?? '' ?>"><?= $label[$r['status']] ?? $r['status'] ?></span></td>
-                    <td><?php if (!empty($grup[$r['id_pendaftaran']])) : ?><a class="hx-btn primary sm" target="_blank" rel="noopener" href="<?= html_escape($grup[$r['id_pendaftaran']]) ?>"><i class="fab fa-whatsapp"></i> Gabung</a><?php else : ?>-<?php endif; ?></td>
-                </tr><?php endforeach; ?></tbody></table></div>
-            <?php endif; ?>
-        </div>
+<div class="row">
+    <?php foreach ($stat as $s) : ?>
+    <div class="col-sm-6 col-xl-3 d-flex"><div class="card flex-fill"><div class="card-body d-flex align-items-center gap-3">
+        <span class="avatar avatar-lg rounded bg-soft-<?= $s[3] ?> text-<?= $s[3] ?>"><i class="ti <?= $s[2] ?> fs-24"></i></span>
+        <div><p class="mb-1 text-muted"><?= $s[0] ?></p><h4 class="mb-0"><?= (int) $s[1] ?></h4></div>
+    </div></div></div>
+    <?php endforeach; ?>
+</div>
 
-        <div class="hx-panel" id="berkas" style="margin-bottom:24px">
-            <h3>Berkas persyaratan</h3>
-            <p style="color:var(--muted)">Unggah KTP, ijazah, pas foto, dan berkas lain yang diminta. Format JPG/PNG/PDF, maks. 3 MB. Berkas hanya dapat dilihat oleh Anda dan admin HSEO.</p>
-            <form method="post" enctype="multipart/form-data" action="<?= base_url('akun/upload') ?>" class="hx-row" style="align-items:end;margin-bottom:20px">
-                <input type="hidden" name="_t" value="<?= html_escape($csrf) ?>">
-                <div class="hx-field"><label>Jenis berkas</label><select class="hx-select" name="jenis" required><?php foreach ($jenis as $k => $l) : ?><option value="<?= $k ?>"><?= $l ?></option><?php endforeach; ?></select></div>
-                <div class="hx-field"><label>Untuk pelatihan</label><select class="hx-select" name="id_pendaftaran"><option value="">Semua</option><?php foreach ($lunas as $r) : ?><option value="<?= $r['id_pendaftaran'] ?>"><?= html_escape($r['judul_training']) ?></option><?php endforeach; ?></select></div>
-                <div class="hx-field"><label>File</label><input class="hx-input" type="file" name="berkas" accept=".jpg,.jpeg,.png,.pdf" required></div>
-                <div class="hx-field"><button class="hx-btn primary" type="submit"><i class="fas fa-upload"></i> Unggah</button></div>
-            </form>
-            <?php if ($berkas) : ?><table class="hx-table"><thead><tr><th>Jenis</th><th>File</th><th>Diunggah</th><th></th></tr></thead><tbody>
-                <?php foreach ($berkas as $b) : ?><tr><td><?= html_escape($jenis[$b['jenis']] ?? $b['jenis']) ?></td><td><a href="<?= base_url('akun/unduh/berkas-' . $b['id_berkas']) ?>"><?= html_escape($b['nama_asli']) ?></a></td><td><?= tgl_pendek(substr($b['created_at'], 0, 10)) ?></td>
-                    <td><form method="post" action="<?= base_url('akun/hapus/' . $b['id_berkas']) ?>" onsubmit="return confirm('Hapus berkas ini?')"><input type="hidden" name="_t" value="<?= html_escape($csrf) ?>"><button class="hx-btn outline sm" type="submit">Hapus</button></form></td></tr><?php endforeach; ?></tbody></table><?php endif; ?>
-        </div>
-
-        <div class="hx-panel" id="materi" style="margin-bottom:24px">
-            <h3>Materi pelatihan</h3>
-            <?php if (!$materi) : ?><p style="color:var(--muted)">Materi tersedia setelah dipublikasikan admin untuk batch yang Anda ikuti.</p><?php else : ?>
-            <ul style="list-style:none;padding:0;margin:0"><?php foreach ($materi as $f) : ?><li style="padding:10px 0;border-bottom:1px solid var(--line)"><i class="fas fa-file-download" style="color:var(--green)"></i> <a href="<?= base_url('akun/unduh/materi-' . $f['id_file']) ?>"><?= html_escape($f['judul']) ?></a> <small style="color:var(--muted)">· <?= html_escape($f['judul_training']) ?></small></li><?php endforeach; ?></ul><?php endif; ?>
-        </div>
-
-        <div class="hx-panel" id="sertifikat">
-            <h3>Sertifikat</h3>
-            <?php if (!$sertifikat) : ?><p style="color:var(--muted)">Sertifikat akan muncul di sini setelah diterbitkan.</p><?php else : ?>
-            <ul style="list-style:none;padding:0;margin:0"><?php foreach ($sertifikat as $f) : ?><li style="padding:10px 0;border-bottom:1px solid var(--line)"><i class="fas fa-certificate" style="color:var(--yellow)"></i> <a href="<?= base_url('akun/unduh/sertifikat-' . $f['id_file']) ?>"><?= html_escape($f['judul']) ?></a> <small style="color:var(--muted)">· <?= html_escape($f['judul_training']) ?></small></li><?php endforeach; ?></ul><?php endif; ?>
-        </div>
+<div class="card">
+    <div class="card-header"><h5 class="mb-0">Riwayat Pelatihan</h5></div>
+    <div class="card-body">
+        <?php if (!$riwayat) : ?><p class="text-muted mb-0">Belum ada pendaftaran.</p><?php else : ?>
+        <div class="table-responsive"><table class="table table-nowrap mb-0">
+            <thead class="thead-light"><tr><th>Kode</th><th>Pelatihan</th><th>Batch</th><th>Status</th><th>Batas Pembayaran</th><th>Grup WA</th></tr></thead>
+            <tbody>
+            <?php foreach ($riwayat as $r) : $st = $r['status']; $sisa = $st === 'baru' ? reg_sisa_detik($r) : 0; ?><tr>
+                <td><?= html_escape($r['kode_reg']) ?></td>
+                <td><?= html_escape($r['judul_training']) ?></td>
+                <td><?= $r['tgl_mulai'] ? html_escape(($r['kode_batch'] ? $r['kode_batch'] . ' · ' : '') . rentang_tgl($r['tgl_mulai'], $r['tgl_selesai'])) : '-' ?></td>
+                <td><span class="badge <?= reg_status_map()[$st][2] ?? 'badge-soft-secondary' ?>"><?= html_escape(reg_status_label($st)) ?></span></td>
+                <td><?php if ($st === 'baru' && $r['hold_sampai']) : ?><?= tgl_waktu_wib($r['hold_sampai']) ?><?php if ($sisa > 0) : ?><br><small>Sisa <b data-hx-countdown="<?= (int) $sisa ?>">--:--:--</b></small><?php endif; ?>
+                    <?php elseif ($st === 'kedaluwarsa') : ?><small class="text-muted">Pendaftaran kedaluwarsa.</small><br>
+                        <?php foreach (wa_pics() as $p) : ?><a class="btn btn-sm btn-success mt-1" target="_blank" rel="noopener" href="<?= wa_link($p['nomor'], wa_pesan_kedaluwarsa($r)) ?>"><i class="ti ti-brand-whatsapp"></i> Hubungi Admin</a> <?php endforeach; ?>
+                    <?php else : ?>-<?php endif; ?></td>
+                <td><?php if ($st === 'lunas' && !empty($grup[$r['id_pendaftaran']])) : ?><a class="btn btn-sm btn-success" target="_blank" rel="noopener" href="<?= html_escape($grup[$r['id_pendaftaran']]) ?>"><i class="ti ti-brand-whatsapp"></i> Gabung</a><?php else : ?>-<?php endif; ?></td>
+            </tr><?php endforeach; ?>
+            </tbody>
+        </table></div>
+        <?php endif; ?>
     </div>
-</section>
+</div>
+<?= hx_countdown_script() ?>

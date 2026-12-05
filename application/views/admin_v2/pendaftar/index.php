@@ -1,5 +1,5 @@
 <div class="card">
-    <div class="card-header border-bottom">
+    <div class="card-header">
         <form method="get"><div class="row g-2 align-items-center">
             <div class="col-md-12 col-lg-4">
                 <select class="form-select" name="jadwal" onchange="this.form.submit()"><option value="">Semua batch</option>
@@ -8,7 +8,7 @@
             </div>
             <div class="col-md-3">
                 <select class="form-select" name="status" onchange="this.form.submit()"><option value="">Semua status</option>
-                    <?php foreach ($count as $s => $n) : ?><option value="<?= $s ?>" <?= $status === $s ? 'selected' : '' ?>><?= ucfirst($s) ?> (<?= $n ?>)</option><?php endforeach; ?>
+                    <?php foreach ($count as $s => $n) : ?><option value="<?= $s ?>" <?= $status === $s ? 'selected' : '' ?>><?= html_escape(reg_status_label($s)) ?> (<?= $n ?>)</option><?php endforeach; ?>
                 </select>
             </div>
             <div class="col-md-4 col-lg-3">
@@ -22,8 +22,8 @@
         </div></form>
     </div>
     <div class="card-body">
-        <table id="general" class="table nowrap dt-responsive align-middle table-hover bordered-table" style="width:100%">
-            <thead>
+        <div class="table-responsive"><table id="general" class="table table-nowrap">
+            <thead class="thead-light">
                 <tr>
                     <th class="text-center" style="width:5%">No</th>
                     <th>Kode</th><th>Peserta</th><th>Pelatihan</th><th>Batch</th><th>Jml</th><th>Status</th><th>Daftar</th>
@@ -35,12 +35,12 @@
                     <tr>
                         <td><?= $no++ ?></td>
                         <td><a href="<?= base_url('Admin/Pendaftar/detail/' . $r['id_pendaftaran']) ?>"><?= html_escape($r['kode_reg']) ?></a></td>
-                        <td><div class="fw-semibold"><?= html_escape($r['nama']) ?></div><div class="text-muted fs-12"><?= html_escape($r['perusahaan']) ?> · <?= html_escape($r['telp']) ?></div></td>
+                        <td><div class="fw-semibold"><?= html_escape($r['nama']) ?></div><div class="text-muted fs-13"><?= html_escape($r['perusahaan']) ?> · <?= html_escape($r['telp']) ?></div></td>
                         <td><?= html_escape($r['judul_training']) ?></td>
                         <td><?= $r['tgl_mulai'] ? tgl_pendek($r['tgl_mulai']) : '-' ?></td>
                         <td><?= (int) $r['jumlah_peserta'] ?></td>
                         <td><?= badge_status($r['status']) ?></td>
-                        <td class="text-muted fs-12"><?= tgl_pendek(substr($r['created_at'], 0, 10)) ?></td>
+                        <td class="text-muted fs-13"><?= tgl_pendek(substr($r['created_at'], 0, 10)) ?></td>
                         <td class="text-center"><?= aksi_tabel([
                             ['Detail', base_url('Admin/Pendaftar/detail/' . $r['id_pendaftaran']), 'ti-eye'],
                             ['Hapus', base_url('Admin/Pendaftar/delete/' . $r['id_pendaftaran']), 'ti-trash', 'btn-destroy'],
@@ -48,6 +48,6 @@
                     </tr>
                 <?php endforeach; ?>
             </tbody>
-        </table>
+        </table></div>
     </div>
 </div>

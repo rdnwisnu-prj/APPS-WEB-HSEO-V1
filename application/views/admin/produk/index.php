@@ -1,28 +1,20 @@
-<div class="content-wrapper">
-    <!-- Content -->
 
-    <div class="container-fluid flex-grow-1 container-p-y">
-        <div
-            class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-3 row-gap-4">
-            <div class="d-flex flex-column align-items-center">
-                <h5 class="fs-5"><?php echo $heading;?></h5>
-            </div>
-        </div>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap"><div><h4 class="mb-1"><?php echo $heading;?></h4><nav aria-label="breadcrumb"><ol class="breadcrumb mb-0 p-0"><li class="breadcrumb-item"><a href="<?= base_url('Admin/Panel') ?>">Admin</a></li><li class="breadcrumb-item active" aria-current="page"><?php echo $heading;?></li></ol></nav></div></div>
 
         <?php if ($this->session->flashdata('success')): ?>
-        <div class="flash-data" data-flashdata="<?= $this->session->flashdata('success'); ?>"></div>
+        <div class="flash-data" data-flashdata="<?= $this->session->flashdata('success'); ?>" hidden></div>
         <?php endif; ?>
 
         <?php if ($this->session->flashdata('error')): ?>
-        <div class="flash-failed" data-flashdata="<?= $this->session->flashdata('error'); ?>"></div>
+        <div class="flash-failed" data-flashdata="<?= $this->session->flashdata('error'); ?>" hidden></div>
         <?php endif; ?>
 
 
         <div class="card">
             <div class="card-body">
                 <div class="table-responsive">
-                    <table id="example" class="display table table-bordered " style="width:100%">
-                        <thead>
+                    <table id="example" class="table table-nowrap">
+                        <thead class="thead-light">
                             <tr>
                                 <th style="width: 5%;">No</th>
                                 <th>Foto Produk</th>
@@ -50,8 +42,8 @@
             </div>
         </div>
         <div class="my-4">
-            <a href="<?= base_url() ?>Admin/Produk" class="btn btn-secondary me-2 ">Kembali
+            <a href="<?= base_url() ?>Admin/Produk" class="btn btn-light me-2">Kembali
             </a>
         </div>
 
-    </div>
+    

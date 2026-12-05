@@ -1,5 +1,5 @@
 <div class="card">
-    <div class="card-header border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
         <h5 class="card-title mb-0">Data FAQ Pelatihan</h5>
         <form method="get" style="min-width:280px">
             <select class="form-select" name="training" onchange="this.form.submit()">
@@ -9,8 +9,8 @@
         </form>
     </div>
     <div class="card-body">
-        <table id="general" class="table nowrap dt-responsive align-middle table-hover bordered-table" style="width:100%">
-            <thead>
+        <div class="table-responsive"><table id="general" class="table table-nowrap">
+            <thead class="thead-light">
                 <tr>
                     <th class="text-center" style="width:5%">No</th>
                     <th>Pelatihan</th><th>Pertanyaan</th><th>Urutan</th>
@@ -28,6 +28,6 @@
                     </tr>
                 <?php endforeach; ?>
             </tbody>
-        </table>
+        </table></div>
     </div>
 </div>

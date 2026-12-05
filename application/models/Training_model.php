@@ -75,7 +75,7 @@ class Training_model extends CI_Model
 
     /**
      * Program unggulan beranda: pelatihan aktif, diurutkan dari jumlah peserta terbanyak (DESC).
-     * Peserta valid = pendaftaran status <> 'batal' dan bukan 'baru' yang hold-nya kedaluwarsa
+     * Peserta valid = pendaftaran status bukan 'batal'/'kedaluwarsa' dan bukan 'baru' yang hold-nya kedaluwarsa
      * (sama dengan perhitungan "terisi" di jadwalBase()).
      * Pelatihan dianggap PENUH bila punya batch mendatang (status <> 'selesai', tgl_mulai >= hari ini)
      * namun tidak satu pun berstatus 'buka' dengan sisa kursi > 0 (kuota_batch() - terisi).
@@ -84,7 +84,7 @@ class Training_model extends CI_Model
      */
     public function getUnggulanPopuler($limit = 6)
     {
-        $peserta = "(SELECT COALESCE(SUM(p.jumlah_peserta),0) FROM tab_pendaftaran p WHERE p.id_training = tab_training.id_training AND p.status <> 'batal' AND NOT (p.status = 'baru' AND p.hold_sampai IS NOT NULL AND p.hold_sampai < NOW())) AS total_peserta";
+        $peserta = "(SELECT COALESCE(SUM(p.jumlah_peserta),0) FROM tab_pendaftaran p WHERE p.id_training = tab_training.id_training AND p.status NOT IN ('batal','kedaluwarsa') AND NOT (p.status = 'baru' AND p.hold_sampai IS NOT NULL AND p.hold_sampai < NOW())) AS total_peserta";
         $rows = $this->db
             ->select('tab_training.*, tab_training_kategori.nama_kategori, ' . $peserta, false)
             ->from('tab_training')
@@ -131,7 +131,7 @@ class Training_model extends CI_Model
 
     private function jadwalBase()
     {
-        $terisi = "(SELECT COALESCE(SUM(p.jumlah_peserta),0) FROM tab_pendaftaran p WHERE p.id_jadwal = tab_training_jadwal.id_jadwal AND p.status <> 'batal' AND NOT (p.status = 'baru' AND p.hold_sampai IS NOT NULL AND p.hold_sampai < NOW())) AS terisi";
+        $terisi = "(SELECT COALESCE(SUM(p.jumlah_peserta),0) FROM tab_pendaftaran p WHERE p.id_jadwal = tab_training_jadwal.id_jadwal AND p.status NOT IN ('batal','kedaluwarsa') AND NOT (p.status = 'baru' AND p.hold_sampai IS NOT NULL AND p.hold_sampai < NOW())) AS terisi";
         $this->db
             ->select('tab_training_jadwal.*, ' . $terisi . ', tab_training.judul_training, tab_training.slug_training, tab_training.metode, tab_training.sertifikasi, tab_training.durasi, tab_training.harga_normal, tab_training.harga_earlybird, tab_training.earlybird_sampai, tab_training_kategori.nama_kategori, tab_training_kategori.slug_kategori', false)
             ->from('tab_training_jadwal')

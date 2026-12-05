@@ -4,7 +4,7 @@ $konfig = [];
 $CI->load->model('Setting_model');
 $s = $CI->Setting_model->getSetting();
 $konfig = is_array($s) ? $s : [];
-$nama  = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'HSEO';
+$nama  = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'Cakra Training Center';
 $logo  = (!empty($konfig['logo']) && is_file(FCPATH . 'uploads/img/' . $konfig['logo'])) ? base_url('uploads/img/' . $konfig['logo']) : '';
 $icon  = (!empty($konfig['icon']) && is_file(FCPATH . 'uploads/img/' . $konfig['icon'])) ? base_url('uploads/img/' . $konfig['icon']) : '';
 $flash = $this->session->flashdata('flash');
@@ -27,56 +27,48 @@ $verr  = validation_errors('<span>', '</span>');
     <link rel="stylesheet" href="<?= base_url('assets/libs/sweetalert2/sweetalert2.min.css') ?>">
     <link rel="stylesheet" href="<?= base_url('assets/hseo/css/hseo.css') ?>?v=5">
     <?= hx_theme_css() ?>
-    <link rel="stylesheet" href="<?= base_url('assets/hseo/css/login.css') ?>?v=4">
+    <link rel="stylesheet" href="<?= base_url('assets/hseo/css/login.css') ?>?v=6">
 </head>
-<body class="lg-body">
+<body class="lg-body lg-v2">
 <?php if ($flash) : ?><div id="lg-flash" hidden data-type="success" data-msg="<?= html_escape($flash) ?>"></div><?php endif; ?>
 <?php if ($error) : ?><div id="lg-error" hidden data-type="error" data-msg="<?= html_escape($error) ?>"></div><?php endif; ?>
 
 <main class="lg-shell">
-    <aside class="lg-brand" aria-label="Tentang <?= html_escape($nama) ?>">
-        <svg class="lg-swoosh" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-            <defs>
-                <linearGradient id="lg-g" x1="0" y1="1" x2="1" y2="0">
-                    <stop offset="0" stop-color="#1fb5a8" stop-opacity="0"/>
-                    <stop offset=".55" stop-color="#1fb5a8" stop-opacity=".55"/>
-                    <stop offset="1" stop-color="#5fe0d0" stop-opacity=".9"/>
-                </linearGradient>
-            </defs>
-            <path class="lg-sw-fill" d="M-40 760C170 520 420 700 640 430C760 285 850 190 960 40C905 330 780 520 600 650C380 810 130 700 -40 900Z" fill="url(#lg-g)" opacity=".38"/>
-            <path class="lg-sw-line" pathLength="1" d="M-40 760C170 520 420 700 640 430C760 285 850 190 960 40" fill="none" stroke="#5fe0d0" stroke-width="2.5" stroke-linecap="round"/>
-            <path class="lg-sw-line l2" pathLength="1" d="M-40 810C190 590 430 760 660 490C780 350 870 250 960 120" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.25"/>
-            <path class="lg-sw-line l3" pathLength="1" d="M-40 860C200 660 440 810 680 550C800 420 880 320 960 200" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.25"/>
-            <g stroke="#fff" stroke-opacity=".35" stroke-width="1.5" fill="none">
-                <path d="M60 840v-28h28"/>
-                <path d="M820 780h16M828 772v16"/>
-            </g>
-        </svg>
-        <div class="lg-brand-top lg-rise">
-            <?php if ($logo) : ?><img class="lg-logo" src="<?= $logo ?>" alt="<?= html_escape($nama) ?>">
-            <?php else : ?><span class="lg-wordmark"><i class="fas fa-shield-alt" aria-hidden="true"></i> <?= html_escape($nama) ?></span><?php endif; ?>
-            <span class="lg-tag">Panel Administrasi</span>
+  <div class="v2-frame lg-rise">
+    <aside class="v2-brand" aria-label="Tentang <?= html_escape($nama) ?>">
+        <div class="v2-brand-top">
+            <?php if ($logo) : ?><img class="v2-logo" src="<?= $logo ?>" alt="<?= html_escape($nama) ?>">
+            <?php else : ?><span class="v2-wordmark"><i class="fas fa-shield-alt" aria-hidden="true"></i> <?= html_escape($nama) ?></span><?php endif; ?>
+            <span class="v2-tag">Panel Administrasi</span>
         </div>
-        <div class="lg-brand-body">
-            <p class="lg-eyebrow lg-rise"><span class="lg-hazard" aria-hidden="true"></span>Keselamatan &amp; Kesehatan Kerja</p>
-            <h1 class="lg-rise"><span>Akses aman,</span> kembali dalam hitungan menit.</h1>
-            <p class="lg-lead lg-rise">Kami kirimkan tautan aman ke email akun Anda untuk membuat password baru.</p>
-            <ol class="lg-index lg-rise" aria-label="Langkah reset password">
-                <li><b>01</b> Isi username / email</li>
-                <li><b>02</b> Buka email Anda</li>
-                <li><b>03</b> Klik tautan reset</li>
-                <li><b>04</b> Buat password baru</li>
+        <div class="v2-brand-body">
+            <p class="v2-eyebrow">Pemulihan Akun</p>
+            <h1>Akses aman,<br>kembali dalam <em>menit.</em></h1>
+            <p class="v2-lead">Kami kirimkan tautan aman ke email akun Anda untuk membuat password baru.</p>
+            <ol class="v2-steps" aria-label="Langkah reset password">
+                <li><b>1</b> Isi username, email, atau NIK</li>
+                <li><b>2</b> Buka email dari kami</li>
+                <li><b>3</b> Klik tautan reset (30 menit)</li>
+                <li><b>4</b> Buat password baru</li>
             </ol>
         </div>
-        <p class="lg-brand-foot">&copy; <?= date('Y') ?> <?= html_escape($nama) ?></p>
+        <div class="v2-brand-foot" style="margin-top:auto"><span>Pelatihan K3, dikelola dengan presisi.</span><span aria-hidden="true">K3 / CTC</span></div>
     </aside>
 
-    <section class="lg-panel">
-        <div class="lg-card lg-rise">
-            <a class="lg-back" href="<?= base_url('Auth') ?>"><i class="fas fa-arrow-left" aria-hidden="true"></i> Kembali ke login</a>
-            <p class="lg-kicker"><i class="fas fa-key" aria-hidden="true"></i> Pemulihan akun</p>
+    <section class="v2-panel">
+        <div class="v2-top">
+            <span>Reset Password</span>
+            <a href="<?= base_url('Auth') ?>"><i class="fas fa-arrow-left" aria-hidden="true"></i> Kembali ke login</a>
+        </div>
+        <div class="v2-form">
+            <div class="v2-mlogo">
+                <?php if ($logo) : ?><img src="<?= $logo ?>" alt="<?= html_escape($nama) ?>">
+                <?php else : ?><span><i class="fas fa-shield-alt" aria-hidden="true"></i> <?= html_escape($nama) ?></span><?php endif; ?>
+            </div>
+            <div class="v2-icon" aria-hidden="true"><i class="fas fa-key"></i></div>
+            <p class="v2-kicker">Pemulihan akun</p>
             <h2>Lupa password?</h2>
-            <p class="lg-sub">Masukkan username, email, atau NIK akun Anda. Jika terdaftar, kami kirim tautan reset ke email akun.</p>
+            <p class="v2-sub">Masukkan username, email, atau NIK akun Anda. Jika terdaftar, kami kirim tautan reset ke email akun.</p>
 
             <?php if (empty($aktif)) : ?>
             <div class="lg-alert" role="alert"><i class="fas fa-exclamation-circle" aria-hidden="true"></i><div><span>Fitur reset password belum dikonfigurasi. Hubungi administrator.</span></div></div>
@@ -96,13 +88,16 @@ $verr  = validation_errors('<span>', '</span>');
                 <p class="lg-note" id="identitas-hint"><i class="fas fa-info-circle" aria-hidden="true"></i> Tautan berlaku 30 menit dan hanya bisa dipakai sekali. Akun tanpa email terdaftar perlu direset oleh administrator.</p>
                 <button type="submit" class="lg-btn" id="lg-submit">
                     <span class="lg-btn-text">Kirim tautan reset</span>
-                    <i class="fas fa-arrow-right lg-arrow" aria-hidden="true"></i>
+                    <i class="fas fa-paper-plane lg-arrow" aria-hidden="true"></i>
                     <span class="lg-spin" aria-hidden="true"></span>
                 </button>
             </form>
             <?php endif; ?>
+            <p class="v2-note">Ingat password? <a href="<?= base_url('Auth') ?>" style="font-weight:600;color:#0b6b3a">Masuk</a></p>
         </div>
+        <div class="v2-foot"><span>&copy; <?= date('Y') ?> <?= html_escape($nama) ?></span><span>Panel Administrasi</span></div>
     </section>
+  </div>
 </main>
 <script>window.HX_RULES = [{ id: 'identitas', check: function (v) { return v.trim() ? '' : 'Username, email, atau NIK wajib diisi.'; } }];</script>
 <script src="<?= base_url('assets/libs/sweetalert2/sweetalert2.min.js') ?>"></script>

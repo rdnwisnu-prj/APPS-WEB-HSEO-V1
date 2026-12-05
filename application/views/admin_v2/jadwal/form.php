@@ -1,8 +1,8 @@
-<form method="post" action="<?= base_url('Admin/Jadwal/save') ?>">
+<form method="post" action="<?= base_url('Admin/Jadwal/save') ?>" data-oc-form data-oc-open data-oc-size="lg" data-oc-title="<?= empty($row['id_jadwal']) ? 'Tambah' : 'Ubah' ?> Batch">
     <input type="hidden" name="id_jadwal" value="<?= (int) ($row['id_jadwal'] ?? 0) ?>">
     <div class="row"><div class="col-12 col-lg-9">
         <div class="card">
-            <div class="card-header border-bottom"><h5 class="card-title mb-0"><?= empty($row['id_jadwal']) ? 'Tambah' : 'Ubah' ?> Batch</h5></div>
+            <div class="card-header"><h5 class="card-title mb-0"><?= empty($row['id_jadwal']) ? 'Tambah' : 'Ubah' ?> Batch</h5></div>
             <div class="card-body"><div class="row g-3">
                 <?= f_select('id_training', 'Pelatihan', $trainings, $row, ['required' => 1, 'empty' => '— pilih —']) ?>
                 <?= f_input('kode_batch', 'Kode batch', $row, ['col' => 4, 'hint' => 'Opsional, unik. Mis. AK3U-2026-01']) ?>
@@ -20,7 +20,7 @@
             </div></div>
             <div class="card-footer d-flex gap-2">
                 <button class="btn btn-primary" type="submit">Simpan</button>
-                <a class="btn btn-outline-light border" href="<?= base_url('Admin/Jadwal') ?>">Batal</a>
+                <a class="btn btn-light" data-oc-cancel href="<?= base_url('Admin/Jadwal') ?>">Batal</a>
             </div>
         </div>
     </div></div>

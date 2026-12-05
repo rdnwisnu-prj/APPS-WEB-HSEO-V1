@@ -24,7 +24,7 @@ $qs = function ($p) use ($keyword) { return '?' . http_build_query(array_filter(
             <?php foreach ($trainings as $t) : $h = harga_training($t); ?>
                 <article class="hx-card rv">
                     <a class="thumb" href="<?= base_url('training/' . $t['slug_training']) ?>">
-                        <img src="<?= img_training($t['gambar']) ?>" alt="<?= html_escape($t['judul_training']) ?>" loading="lazy">
+                        <img src="<?= img_training($t['gambar']) ?>" alt="<?= html_escape($t['judul_training']) ?>" width="600" height="800" loading="lazy" decoding="async">
                         <?php if ($h && $h['earlybird']) : ?><span class="tag">Early Bird</span><?php endif; ?>
                     </a>
                     <div class="body">

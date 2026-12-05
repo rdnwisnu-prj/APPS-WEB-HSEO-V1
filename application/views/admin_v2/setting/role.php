@@ -1,25 +1,23 @@
-<div class="page-wrapper">
-
     <?php if ($this->session->flashdata('flash')): ?>
-    <div class="flash-data" data-flashdata="<?= $this->session->flashdata('flash'); ?>"></div>
+    <div class="flash-data d-none" data-flashdata="<?= html_escape($this->session->flashdata('flash')); ?>"></div>
     <?php endif; ?>
 
     <?php if ($this->session->flashdata('error')): ?>
-    <div class="flash-failed" data-flashdata="<?= html_escape($this->session->flashdata('error')); ?>"></div>
+    <div class="flash-failed d-none" data-flashdata="<?= html_escape($this->session->flashdata('error')); ?>"></div>
     <?php endif; ?>
 
-    <div class="content pb-0">
-        <div class="mb-4">
-            <h4 class="mb-1"><?= $header;?></h4>
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
+        <div>
+            <h4 class="mb-1"><?= html_escape($header) ?></h4>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-0 p-0">
-                    <li class="breadcrumb-item"><?= $header;?></li>
+                    <li class="breadcrumb-item"><a href="<?= base_url('Admin/Panel') ?>">Admin</a></li>
                     <li class="breadcrumb-item">Pengaturan</li>
-                    <li class="breadcrumb-item active"><?= $subheader;?></li>
+                    <li class="breadcrumb-item active" aria-current="page"><?= html_escape($subheader) ?></li>
                 </ol>
             </nav>
         </div>
-
+    </div>
         <?php $this->load->view('admin_v2/setting/_tabs', ['tab' => 'role']); ?>
         <div class="tab-content">
             <div class="row">
@@ -27,17 +25,15 @@
                     <div class="card">
                         <div class="card-header d-flex align-items-center justify-content-between">
                             <h5 class="card-title mb-0">Data <?= $header;?></h5>
-                            <button type="button" class="btn btn-cakra waves-effect waves-light" data-bs-toggle="modal"
+                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal"
                                 data-bs-target="#addRole">
-                                <i class="ri-add-circle-line align-bottom me-1"></i> Add
+                                <i class="ti ti-plus me-1"></i> Add
                                 Role
                             </button>
                         </div>
                         <div class="card-body">
-                            <table id="general"
-                                class="table nowrap dt-responsive align-middle table-hover bordered-table"
-                                style="width:100%">
-                                <thead>
+                            <div class="table-responsive"><table id="general" class="table table-nowrap" style="width:100%">
+                                <thead class="thead-light">
                                     <tr>
                                         <th>No</th>
                                         <th>Nama Role</th>
@@ -52,28 +48,28 @@
                                         <td><?= html_escape($role['nama_role']); ?></td>
                                         <td class="text-center" style="width: 10%;">
                                             <div class="dropdown table-action">
-                                                <button class="action-icon btn btn-xs shadow btn-icon btn-outline-light"
+                                                <button class="btn btn-icon btn-sm btn-outline-light shadow"
                                                     type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                                     <i class="ti ti-dots-vertical"></i>
                                                 </button>
-                                                <ul class="dropdown-menu dropdown-menu-right">
+                                                <ul class="dropdown-menu dropdown-menu-end p-2">
                                                     <li><button class="dropdown-item btn-access-role"
                                                             data-bs-toggle="tooltip" data-bs-placement="bottom"
                                                             title="access role" data-role-id="<?= $role['id_role']; ?>"
                                                             data-role-name="<?= html_escape($role['nama_role']); ?>"><i
-                                                                class="ri-git-repository-private-line align-bottom me-2 text-muted"></i>
+                                                                class="ti ti-shield-lock me-2 "></i>
                                                             Access</button>
                                                     </li>
                                                     <li><a class="dropdown-item edit-role" href="javascript:void(0);"
                                                             data-id-role="<?= $role['id_role']; ?>"
                                                             data-bs-placement="bottom" title="edit role">
-                                                            <i class="ri-pencil-line align-bottom me-2 text-muted"></i>
+                                                            <i class="ti ti-pencil me-2 "></i>
                                                             Edit</a>
                                                     </li>
-                                                    <li><a class="dropdown-item btn-destroy"
+                                                    <li><a class="dropdown-item text-danger btn-destroy"
                                                             href="<?= base_url('Admin/Role/destroy/' . $role['id_role']); ?>">
                                                             <i
-                                                                class="ri-delete-bin-line align-bottom me-2 text-muted"></i>Delete</a>
+                                                                class="ti ti-trash me-2 "></i>Delete</a>
                                                     </li>
                                                 </ul>
                                             </div>
@@ -81,7 +77,7 @@
                                     </tr>
                                     <?php endforeach; ?>
                                 </tbody>
-                            </table>
+                            </table></div>
                         </div>
                     </div>
                 </div>
@@ -95,7 +91,7 @@
                                 <div class="flex-shrink-0">
                                     <ul class="list-inline card-toolbar-menu d-flex align-items-center mb-0">
                                         <li class="list-inline-item">
-                                            <button type="button" class="btn-close fs-10 align-middle"></button>
+                                            <button type="button" class="btn-close"></button>
                                         </li>
                                     </ul>
                                 </div>
@@ -110,8 +106,8 @@
                         </div>
                         <div class="card-footer">
                             <div class="d-flex justify-content-end">
-                                <button type="button" class="btn btn-custom" id="saveAccess">
-                                    <i class="ri-checkbox-circle-line align-bottom me-1"></i> Save Access
+                                <button type="button" class="btn btn-primary" id="saveAccess">
+                                    <i class="ti ti-check me-1"></i> Save Access
                                 </button>
                             </div>
                         </div>
@@ -120,14 +116,12 @@
                 </div>
             </div>
         </div>
-    </div>
-
     <div class="modal fade" id="addRole" tabindex="-1" role="dialog" aria-labelledby="addRole" aria-hidden="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="addRole">Tambah Role Baru</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title">Tambah Role Baru</h5>
+                    <button type="button" class="btn-close custom-btn-close" data-bs-dismiss="modal" aria-label="Close"><i class="ti ti-x"></i></button>
                 </div>
                 <form id="formAddRole" method="post">
                     <div class="modal-body">
@@ -142,10 +136,10 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-light" data-bs-dismiss="modal">
-                            <i class="ri-close-circle-line label-icon align-middle"></i> Close
+                            <i class="ti ti-x"></i> Close
                         </button>
-                        <button type="submit" class="btn btn-custom">
-                            <i class="ri-checkbox-circle-line label-icon align-middle"></i> Save
+                        <button type="submit" class="btn btn-primary">
+                            <i class="ti ti-check"></i> Save
                         </button>
                     </div>
                 </form>
@@ -157,8 +151,8 @@
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="editRole">Edit Role</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title">Edit Role</h5>
+                    <button type="button" class="btn-close custom-btn-close" data-bs-dismiss="modal" aria-label="Close"><i class="ti ti-x"></i></button>
                 </div>
                 <form id="formEditRole" method="post" action="<?= base_url('Admin/Role/update'); ?>">
                     <input type="hidden" name="id_role" id="edit_id_role">
@@ -173,10 +167,10 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-light" data-bs-dismiss="modal">
-                            <i class="ri-close-circle-line label-icon align-middle"></i> Close
+                            <i class="ti ti-x"></i> Close
                         </button>
-                        <button type="submit" class="btn btn-custom">
-                            <i class="ri-checkbox-circle-line label-icon align-middle"></i> Save
+                        <button type="submit" class="btn btn-primary">
+                            <i class="ti ti-check"></i> Save
                         </button>
                     </div>
                 </form>

@@ -4,7 +4,7 @@ $konfig = [];
 $CI->load->model('Setting_model');
 $s = $CI->Setting_model->getSetting();
 $konfig = is_array($s) ? $s : [];
-$nama  = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'HSEO';
+$nama  = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'Cakra Training Center';
 $logo  = (!empty($konfig['logo']) && is_file(FCPATH . 'uploads/img/' . $konfig['logo'])) ? base_url('uploads/img/' . $konfig['logo']) : '';
 $icon  = (!empty($konfig['icon']) && is_file(FCPATH . 'uploads/img/' . $konfig['icon'])) ? base_url('uploads/img/' . $konfig['icon']) : '';
 $flash = $this->session->flashdata('flash');
@@ -26,62 +26,62 @@ $verr  = validation_errors('<span>', '</span>');
     <link rel="stylesheet" href="<?= base_url('assets/libs/sweetalert2/sweetalert2.min.css') ?>">
     <link rel="stylesheet" href="<?= base_url('assets/hseo/css/hseo.css') ?>?v=5">
     <?= hx_theme_css() ?>
-    <link rel="stylesheet" href="<?= base_url('assets/hseo/css/login.css') ?>?v=4">
+    <link rel="stylesheet" href="<?= base_url('assets/hseo/css/login.css') ?>?v=6">
 </head>
-<body class="lg-body">
+<body class="lg-body lg-v2">
 <?php if ($flash) : ?><div id="lg-flash" hidden data-type="success" data-msg="<?= html_escape($flash) ?>"></div><?php endif; ?>
 <?php if ($error) : ?><div id="lg-error" hidden data-type="error" data-msg="<?= html_escape($error) ?>"></div><?php endif; ?>
 
 <main class="lg-shell">
-    <aside class="lg-brand" aria-label="Tentang <?= html_escape($nama) ?>">
-        <svg class="lg-swoosh" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <div class="v2-frame lg-rise">
+    <aside class="v2-brand" aria-label="Tentang <?= html_escape($nama) ?>">
+        <div class="v2-brand-top">
+            <?php if ($logo) : ?><img class="v2-logo" src="<?= $logo ?>" alt="<?= html_escape($nama) ?>">
+            <?php else : ?><span class="v2-wordmark"><i class="fas fa-shield-alt" aria-hidden="true"></i> <?= html_escape($nama) ?></span><?php endif; ?>
+            <span class="v2-tag">Panel Administrasi</span>
+        </div>
+        <div class="v2-brand-body">
+            <p class="v2-eyebrow">Keselamatan &amp; Kesehatan Kerja</p>
+            <h1>Satu panel.<br>Segala <em>kendali.</em></h1>
+            <p class="v2-lead">Jadwal, peserta, dan sertifikat tertata rapi.<br>Konten situs terkelola dalam satu tempat.</p>
+        </div>
+        <svg class="v2-art" viewBox="0 0 360 220" aria-hidden="true" focusable="false">
             <defs>
-                <linearGradient id="lg-g" x1="0" y1="1" x2="1" y2="0">
-                    <stop offset="0" stop-color="#1fb5a8" stop-opacity="0"/>
-                    <stop offset=".55" stop-color="#1fb5a8" stop-opacity=".55"/>
-                    <stop offset="1" stop-color="#5fe0d0" stop-opacity=".9"/>
-                </linearGradient>
+                <linearGradient id="v2-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c7d3e6"/><stop offset="1" stop-color="#6b7fa3"/></linearGradient>
+                <linearGradient id="v2-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ea0bf"/><stop offset="1" stop-color="#3d4f73"/></linearGradient>
             </defs>
-            <path class="lg-sw-fill" d="M-40 760C170 520 420 700 640 430C760 285 850 190 960 40C905 330 780 520 600 650C380 810 130 700 -40 900Z" fill="url(#lg-g)" opacity=".38"/>
-            <path class="lg-sw-line" pathLength="1" d="M-40 760C170 520 420 700 640 430C760 285 850 190 960 40" fill="none" stroke="#5fe0d0" stroke-width="2.5" stroke-linecap="round"/>
-            <path class="lg-sw-line l2" pathLength="1" d="M-40 810C190 590 430 760 660 490C780 350 870 250 960 120" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.25"/>
-            <path class="lg-sw-line l3" pathLength="1" d="M-40 860C200 660 440 810 680 550C800 420 880 320 960 200" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.25"/>
-            <g stroke="#fff" stroke-opacity=".35" stroke-width="1.5" fill="none">
-                <path d="M60 840v-28h28"/>
-                <path d="M820 780h16M828 772v16"/>
+            <g stroke="#fff" stroke-opacity=".08"><path d="M0 150h360M0 175h360M0 200h360M40 220L200 90M120 220L280 90"/></g>
+            <ellipse cx="185" cy="196" rx="120" ry="12" fill="#000" opacity=".25"/>
+            <g transform="translate(180 120) rotate(-28) skewX(18)">
+                <rect x="-90" y="-62" width="180" height="124" rx="22" fill="url(#v2-b)"/>
+                <rect x="-90" y="-72" width="180" height="124" rx="22" fill="url(#v2-a)"/>
+                <path d="M-62 -48h96l22 22v52h-24v-30l-10-10h-84z" fill="#e8eef8" opacity=".85"/>
+                <rect x="-36" y="-14" width="58" height="46" rx="12" fill="none" stroke="#e8eef8" stroke-width="12" opacity=".9"/>
             </g>
         </svg>
-        <div class="lg-brand-top lg-rise">
-            <?php if ($logo) : ?><img class="lg-logo" src="<?= $logo ?>" alt="<?= html_escape($nama) ?>">
-            <?php else : ?><span class="lg-wordmark"><i class="fas fa-shield-alt" aria-hidden="true"></i> <?= html_escape($nama) ?></span><?php endif; ?>
-            <span class="lg-tag">Panel Administrasi</span>
-        </div>
-        <div class="lg-brand-body">
-            <p class="lg-eyebrow lg-rise"><span class="lg-hazard" aria-hidden="true"></span>Keselamatan &amp; Kesehatan Kerja</p>
-            <h1 class="lg-rise"><span>Pelatihan K3,</span> dikelola dengan presisi.</h1>
-            <p class="lg-lead lg-rise">Atur jadwal, peserta, sertifikat, dan konten situs HSEO dengan rapi dan terpusat.</p>
-            <ol class="lg-index lg-rise" aria-label="Yang dapat dikelola">
-                <li><b>01</b> Jadwal pelatihan</li>
-                <li><b>02</b> Peserta</li>
-                <li><b>03</b> Sertifikat</li>
-                <li><b>04</b> Konten situs</li>
-            </ol>
-        </div>
-        <p class="lg-brand-foot">&copy; <?= date('Y') ?> <?= html_escape($nama) ?></p>
+        <div class="v2-brand-foot"><span>Pelatihan K3, dikelola dengan presisi.</span><span aria-hidden="true">K3 / CTC</span></div>
     </aside>
 
-    <section class="lg-panel">
-        <div class="lg-card lg-rise">
-            <a class="lg-back" href="<?= base_url() ?>"><i class="fas fa-arrow-left" aria-hidden="true"></i> Kembali ke situs</a>
-            <p class="lg-kicker"><i class="fas fa-lock" aria-hidden="true"></i> Akses terbatas</p>
-            <h2>Masuk ke akun Anda</h2>
-            <p class="lg-sub">Gunakan akun admin untuk melanjutkan.</p>
+    <section class="v2-panel">
+        <div class="v2-top">
+            <span>Akses Admin</span>
+            <a href="<?= base_url() ?>"><i class="fas fa-arrow-left" aria-hidden="true"></i> Kembali ke situs</a>
+        </div>
+        <div class="v2-form">
+            <div class="v2-mlogo">
+                <?php if ($logo) : ?><img src="<?= $logo ?>" alt="<?= html_escape($nama) ?>">
+                <?php else : ?><span><i class="fas fa-shield-alt" aria-hidden="true"></i> <?= html_escape($nama) ?></span><?php endif; ?>
+            </div>
+            <p class="v2-kicker">Senang bertemu kembali</p>
+            <h2>Selamat datang kembali.</h2>
+            <p class="v2-sub">Masuk dengan akun admin untuk melanjutkan.</p>
 
             <?php if ($verr) : ?>
             <div class="lg-alert" role="alert"><i class="fas fa-exclamation-circle" aria-hidden="true"></i><div><?= $verr ?></div></div>
             <?php endif; ?>
 
             <form id="lg-form" action="<?= base_url('Auth') ?>" method="post" autocomplete="on" novalidate>
+                <input type="hidden" name="hx_csrf" value="<?= html_escape($csrf) ?>">
                 <div class="lg-field">
                     <label for="username">Username atau Email</label>
                     <div class="lg-in">
@@ -93,10 +93,7 @@ $verr  = validation_errors('<span>', '</span>');
                     <p class="lg-err" id="username-err" hidden></p>
                 </div>
                 <div class="lg-field">
-                    <div class="lg-label-row">
-                        <label for="password">Password</label>
-                        <a href="<?= base_url('Auth/ForgotPassword') ?>">Lupa password?</a>
-                    </div>
+                    <label for="password">Password</label>
                     <div class="lg-in lg-pw">
                         <i class="fas fa-key lg-ico" aria-hidden="true"></i>
                         <input type="password" id="password" name="password" autocomplete="current-password" required
@@ -107,14 +104,26 @@ $verr  = validation_errors('<span>', '</span>');
                     </div>
                     <p class="lg-err" id="password-err" hidden></p>
                 </div>
+                <div class="lg-opts">
+                    <?php if (!empty($bisaIngat)) : ?>
+                    <label class="lg-check" for="remember">
+                        <input type="checkbox" id="remember" name="remember" value="1">
+                        <span>Ingat saya</span>
+                    </label>
+                    <?php else : ?><span></span><?php endif; ?>
+                    <a href="<?= base_url('Auth/ForgotPassword') ?>">Lupa password?</a>
+                </div>
                 <button type="submit" class="lg-btn" id="lg-submit">
                     <span class="lg-btn-text">Masuk</span>
                     <i class="fas fa-arrow-right lg-arrow" aria-hidden="true"></i>
                     <span class="lg-spin" aria-hidden="true"></span>
                 </button>
             </form>
+            <p class="v2-note"><i class="fas fa-lock" aria-hidden="true"></i> Akses akun dikelola oleh administrator.</p>
         </div>
+        <div class="v2-foot"><span>&copy; <?= date('Y') ?> <?= html_escape($nama) ?></span><span>Panel Administrasi</span></div>
     </section>
+  </div>
 </main>
 
 <script src="<?= base_url('assets/libs/sweetalert2/sweetalert2.min.js') ?>"></script>

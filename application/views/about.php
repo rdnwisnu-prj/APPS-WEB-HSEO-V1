@@ -96,14 +96,14 @@ $kebijakan = [
             <span class="hx-eyebrow">Profil Perusahaan</span>
             <h2 id="ab-profil" class="ab-lead">Mitra strategis dunia usaha dan industri untuk <em>pelatihan dan pembinaan K3</em> serta pengembangan kompetensi SDM.</h2>
             <div class="ab-body">
-                <p>PT Cakra Mitra Sentosa melalui unit layanan <strong>HSEO Cakra Medika</strong> (Health, Safety, Environment &amp; Organizer) bergerak di bidang pelatihan, pembinaan Keselamatan dan Kesehatan Kerja (K3), pengembangan kompetensi sumber daya manusia, serta layanan pendukung kesehatan dan keselamatan kerja.</p>
+                <p>PT Cakra Mitra Sentosa melalui unit layanan <strong>Cakra Training Center</strong> (Health, Safety, Environment &amp; Organizer) bergerak di bidang pelatihan, pembinaan Keselamatan dan Kesehatan Kerja (K3), pengembangan kompetensi sumber daya manusia, serta layanan pendukung kesehatan dan keselamatan kerja.</p>
                 <p>Sebagai Perusahaan Jasa Keselamatan dan Kesehatan Kerja (PJK3), kami membantu meningkatkan kompetensi tenaga kerja, memperkuat penerapan budaya K3, dan mendukung lingkungan kerja yang aman, sehat, produktif, serta berkelanjutan.</p>
                 <p>Program pelatihan dan pembinaan kami disusun secara terstruktur, disesuaikan dengan kebutuhan industri, perkembangan standar profesional, dan ketentuan peraturan perundang-undangan yang berlaku.</p>
             </div>
         </div>
         <aside class="rv" aria-label="Ringkasan perusahaan">
             <div class="ab-facts">
-                <div class="ab-fact"><small>Badan Usaha</small><b>PT Cakra Mitra Sentosa</b><span>Unit layanan HSEO Cakra Medika</span></div>
+                <div class="ab-fact"><small>Badan Usaha</small><b>PT Cakra Mitra Sentosa</b><span>Unit layanan Cakra Training Center</span></div>
                 <div class="ab-fact"><small>Status</small><b>Perusahaan Jasa K3 (PJK3)</b><span>Bidang Jasa Pembinaan dan Kesehatan Kerja</span></div>
                 <div class="ab-fact"><small>Lapangan Usaha</small><b>KBLI 78429</b><span>Pelatihan Kerja Swasta Lainnya</span></div>
                 <div class="ab-fact">
@@ -119,7 +119,7 @@ $kebijakan = [
 <section class="ab-tagline" aria-label="Tagline">
     <div class="hx-container">
         <p>Building Competence, <span>Creating Health &amp; Safety</span></p>
-        <small>HSEO Cakra Medika</small>
+        <small>Cakra Training Center</small>
     </div>
 </section>
 
@@ -146,9 +146,9 @@ $kebijakan = [
 <section class="hx-section dark" aria-labelledby="ab-kebijakan">
     <div class="hx-container ab-policy">
         <div class="intro rv">
-            <span class="hx-eyebrow" style="color:var(--yellow)">Kebijakan HSEO Cakra Medika</span>
+            <span class="hx-eyebrow" style="color:var(--yellow)">Kebijakan Cakra Training Center</span>
             <h2 id="ab-kebijakan" style="font-size:clamp(1.7rem,3.2vw,2.4rem)">Komitmen kami dalam setiap pelatihan</h2>
-            <p>Manajemen dan seluruh karyawan PT Cakra Mitra Sentosa melalui HSEO Cakra Medika berkomitmen menjadi perusahaan jasa pelatihan dan pembinaan K3 yang unggul, profesional, dan terpercaya di Indonesia melalui tiga komitmen berikut.</p>
+            <p>Manajemen dan seluruh karyawan PT Cakra Mitra Sentosa melalui Cakra Training Center berkomitmen menjadi perusahaan jasa pelatihan dan pembinaan K3 yang unggul, profesional, dan terpercaya di Indonesia melalui tiga komitmen berikut.</p>
         </div>
         <ol>
             <?php foreach ($kebijakan as $k) : ?>
@@ -164,7 +164,7 @@ $kebijakan = [
         <div class="rv">
             <span class="hx-eyebrow">Legalitas Perusahaan</span>
             <h2 id="ab-legal" style="font-size:clamp(1.7rem,3.2vw,2.4rem)">Terdaftar dan berizin resmi</h2>
-            <p style="color:var(--muted)">HSEO Cakra Medika merupakan unit layanan pelatihan dan pembinaan di bawah naungan PT Cakra Mitra Sentosa, dengan dokumen legalitas sebagai berikut.</p>
+            <p style="color:var(--muted)">Cakra Training Center merupakan unit layanan pelatihan dan pembinaan di bawah naungan PT Cakra Mitra Sentosa, dengan dokumen legalitas sebagai berikut.</p>
             <div class="ab-pjk3">
                 <div class="hd"><i class="fas fa-award" aria-hidden="true"></i><b>Surat Penunjukan PJK3</b></div>
                 <dl>

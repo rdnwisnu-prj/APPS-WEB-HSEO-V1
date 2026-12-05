@@ -1,0 +1,2866 @@
+diff --git a/application/config/hseo_secret.example.php b/application/config/hseo_secret.example.php
+index 50cca34..b49a211 100644
+--- a/application/config/hseo_secret.example.php
++++ b/application/config/hseo_secret.example.php
+@@ -3,3 +3,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
+ // Salin menjadi hseo_secret.php lalu isi dengan nilai acak, mis.: php7.4 -r 'echo bin2hex(random_bytes(32));'
+ // Atau set environment variable HSEO_RESET_SECRET (diprioritaskan).
+ $config['reset_secret'] = '';
++
++// URL publik aplikasi untuk tautan di email reset (cegah reset-link poisoning via header Host).
++// Atau set environment variable HSEO_APP_URL. Contoh: 'https://hseo.example.com/'
++$config['app_url'] = '';
+diff --git a/application/controllers/Admin/Laporan.php b/application/controllers/Admin/Laporan.php
+index 7763378..b080ca8 100755
+--- a/application/controllers/Admin/Laporan.php
++++ b/application/controllers/Admin/Laporan.php
+@@ -8,19 +8,21 @@ class Laporan extends Admin_Controller
+ 
+     private function filters()
+     {
++        $this->load->model('Pendaftaran_model');
+         $dari = $this->input->get('dari') ?: date('Y-m-01');
+         $sampai = $this->input->get('sampai') ?: date('Y-m-d');
+         $ok = '/^\d{4}-\d{2}-\d{2}$/';
+         return [
+             'dari' => preg_match($ok, $dari) ? $dari : date('Y-m-01'),
+             'sampai' => preg_match($ok, $sampai) ? $sampai : date('Y-m-d'),
+-            'status' => in_array($this->input->get('status'), ['baru', 'dikonfirmasi', 'lunas', 'batal'], true) ? $this->input->get('status') : '',
++            'status' => in_array($this->input->get('status'), Pendaftaran_model::STATUS, true) ? $this->input->get('status') : '',
+         ];
+     }
+ 
+     private function rekap($f)
+     {
+-        $this->db->select('t.id_training, t.judul_training, COUNT(p.id_pendaftaran) AS jml_daftar, COALESCE(SUM(p.jumlah_peserta),0) AS jml_peserta, SUM(p.status="lunas") AS jml_lunas, SUM(p.status="batal") AS jml_batal', false)
++        $this->Pendaftaran_model->expireHold();
++        $this->db->select('t.id_training, t.judul_training, COUNT(p.id_pendaftaran) AS jml_daftar, COALESCE(SUM(p.jumlah_peserta),0) AS jml_peserta, SUM(p.status="lunas") AS jml_lunas, SUM(p.status="batal") AS jml_batal, SUM(p.status="kedaluwarsa") AS jml_kedaluwarsa', false)
+             ->from('tab_pendaftaran p')->join('tab_training t', 't.id_training = p.id_training', 'left')
+             ->where('DATE(p.created_at) >=', $f['dari'])->where('DATE(p.created_at) <=', $f['sampai']);
+         if ($f['status']) {
+@@ -44,9 +46,9 @@ class Laporan extends Admin_Controller
+         header('Content-Disposition: attachment; filename="laporan-' . date('Ymd-His') . '.csv"');
+         $out = fopen('php://output', 'w');
+         fwrite($out, "\xEF\xBB\xBF");
+-        fputcsv($out, ['Pelatihan', 'Jumlah Pendaftaran', 'Jumlah Peserta', 'Lunas', 'Batal']);
++        fputcsv($out, ['Pelatihan', 'Jumlah Pendaftaran', 'Jumlah Peserta', 'Lunas', 'Kedaluwarsa', 'Batal']);
+         foreach ($this->rekap($f) as $r) {
+-            fputcsv($out, [$r['judul_training'] ?: '(dihapus)', $r['jml_daftar'], $r['jml_peserta'], $r['jml_lunas'], $r['jml_batal']]);
++            fputcsv($out, [$r['judul_training'] ?: '(dihapus)', $r['jml_daftar'], $r['jml_peserta'], $r['jml_lunas'], $r['jml_kedaluwarsa'], $r['jml_batal']]);
+         }
+         fclose($out);
+         exit;
+diff --git a/application/controllers/Admin/Menu.php b/application/controllers/Admin/Menu.php
+index 1f1e034..bd005fa 100755
+--- a/application/controllers/Admin/Menu.php
++++ b/application/controllers/Admin/Menu.php
+@@ -15,7 +15,7 @@ class Menu extends Admin_Controller
+     private function base($extra = [])
+     {
+         return $extra + [
+-            'title'     => 'Admin HSEO | Setting Menu',
++            'title'     => 'Admin Cakra Training Center | Setting Menu',
+             'header'    => 'Komponen',
+             'subheader' => 'Pengaturan',
+             'menus'     => $this->menu_model->getData(),
+@@ -110,7 +110,7 @@ class Menu extends Admin_Controller
+             show_404();
+         }
+         return $extra + [
+-            'title'   => 'Admin HSEO | Setting Sub Menu',
++            'title'   => 'Admin Cakra Training Center | Setting Sub Menu',
+             'header'  => 'Sub Menu',
+             'menu'    => $menu,
+             'submenu' => $this->menu_model->getSubmenu((int) $id_menu),
+diff --git a/application/controllers/Admin/Pendaftar.php b/application/controllers/Admin/Pendaftar.php
+index b631505..b350715 100755
+--- a/application/controllers/Admin/Pendaftar.php
++++ b/application/controllers/Admin/Pendaftar.php
+@@ -51,6 +51,7 @@ class Pendaftar extends Admin_Controller
+ 
+     public function detail($id = 0)
+     {
++        $this->Pendaftaran_model->expireHold();
+         $row = $this->Pendaftaran_model->getById($id);
+         if (!$row) {
+             show_404();
+@@ -105,13 +106,14 @@ class Pendaftar extends Admin_Controller
+ 
+     public function export()
+     {
++        $this->Pendaftaran_model->expireHold();
+         [$status, $idT, $q, $idJ] = $this->filters();
+         $rows = $this->Pendaftaran_model->search($status, $idT, $q, $idJ);
+         $head = ['Kode', 'Tanggal Daftar', 'Nama Lengkap', 'NIK', 'Tempat Lahir', 'Tanggal Lahir', 'Jenis Kelamin', 'Pendidikan Terakhir', 'Alamat', 'Email', 'Telepon/WA', 'Perusahaan', 'Jabatan', 'Kota', 'Pelatihan', 'Batch', 'Jumlah', 'Pembayaran', 'Status', 'Catatan'];
+         $data = [$head];
+         foreach ($rows as $r) {
+             $data[] = [$r['kode_reg'], $r['created_at'], $r['nama'], $r['nik'], $r['tempat_lahir'], $r['tgl_lahir'], $r['jenis_kelamin'] === 'L' ? 'Laki-laki' : ($r['jenis_kelamin'] === 'P' ? 'Perempuan' : ''), $r['pendidikan'], $r['alamat'], $r['email'], $r['telp'], $r['perusahaan'], $r['jabatan'], $r['kota'], $r['judul_training'],
+-                $r['tgl_mulai'] ? rentang_tgl($r['tgl_mulai'], $r['tgl_selesai']) : '', $r['jumlah_peserta'], strtoupper($r['metode_bayar']), $r['status'], $r['catatan']];
++                $r['tgl_mulai'] ? rentang_tgl($r['tgl_mulai'], $r['tgl_selesai']) : '', $r['jumlah_peserta'], strtoupper($r['metode_bayar']), reg_status_label($r['status']), $r['catatan']];
+         }
+         $nama = 'peserta' . ($idJ ? '-batch' . $idJ : '') . '-' . date('Ymd-His');
+         if ($this->input->get('format') === 'csv') {
+diff --git a/application/controllers/Admin/PengaturanHseo.php b/application/controllers/Admin/PengaturanHseo.php
+index 4df055b..babc41e 100755
+--- a/application/controllers/Admin/PengaturanHseo.php
++++ b/application/controllers/Admin/PengaturanHseo.php
+@@ -1,7 +1,7 @@
+ <?php
+ defined('BASEPATH') OR exit('No direct script access allowed');
+ 
+-/** Pengaturan HSEO: branding (logo, warna hex), kontak, PIC marketing, QRIS, kuota. */
++/** Pengaturan Cakra Training Center: branding (logo, warna hex), kontak, PIC marketing, QRIS, kuota. */
+ class PengaturanHseo extends Admin_Controller
+ {
+     protected $menu = 'sethseo';
+@@ -23,8 +23,7 @@ class PengaturanHseo extends Admin_Controller
+         ],
+         'Pendaftaran & pembayaran' => [
+             ['kuota_default', 'Kuota default per batch (maks. 45)', 'number', 4, ''],
+-            ['hold_hari', 'Lama slot ditahan sebelum bayar (hari)', 'number', 4, ''],
+-            ['program_ketiga', 'Nama program sertifikasi ke-3', 'input', 4, 'Tampil di menu HSEO'],
++            ['program_ketiga', 'Nama program sertifikasi ke-3', 'input', 4, 'Tampil di menu Cakra Training Center'],
+             ['earlybird_default_hari', 'Default masa earlybird (hari)', 'number', 4, ''],
+             ['wa_admin', 'WhatsApp admin (cadangan)', 'input', 4, 'Format 62xxxxxxxxxx'],
+             ['email_notifikasi', 'Email notifikasi pendaftaran', 'input', 4, ''],
+@@ -43,7 +42,7 @@ class PengaturanHseo extends Admin_Controller
+     {
+         $data = ['row' => $row ?? $this->values(), 'groups' => $this->groups];
+         $data['page_actions'] = '<a class="btn btn-outline-light border" href="' . base_url('Admin/Banner') . '">Banner</a> <a class="btn btn-outline-light border" href="' . base_url('Admin/Statistik') . '">Statistik</a>';
+-        $this->page('admin_v2/pengaturan/hseo', $data, 'Pengaturan HSEO');
++        $this->page('admin_v2/pengaturan/hseo', $data, 'Pengaturan Cakra Training Center');
+     }
+ 
+     public function index()
+@@ -57,7 +56,6 @@ class PengaturanHseo extends Admin_Controller
+         $this->form_validation->set_rules('email_notifikasi', 'Email notifikasi', 'valid_email');
+         $this->form_validation->set_rules('email_web', 'Email', 'valid_email');
+         $this->form_validation->set_rules('kuota_default', 'Kuota default', 'integer|greater_than[0]|less_than[46]');
+-        $this->form_validation->set_rules('hold_hari', 'Lama hold', 'integer|greater_than[0]|less_than[31]');
+         $this->form_validation->set_rules('earlybird_default_hari', 'Masa earlybird', 'integer');
+         foreach (['warna_utama', 'warna_gelap', 'warna_aksen'] as $w) {
+             $this->form_validation->set_rules($w, $w, ['regex_match[/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/]'], ['regex_match' => 'Kode warna harus hex, contoh #1e9e5a.']);
+diff --git a/application/controllers/Admin/Role.php b/application/controllers/Admin/Role.php
+index 55e8c1a..ed80797 100755
+--- a/application/controllers/Admin/Role.php
++++ b/application/controllers/Admin/Role.php
+@@ -20,7 +20,7 @@ class Role extends Admin_Controller
+     public function index()
+     {
+         $this->shell('admin_v2/setting/role', [
+-            'title'     => 'Admin HSEO | Setting Role',
++            'title'     => 'Admin Cakra Training Center | Setting Role',
+             'header'    => 'Setting & Report',
+             'subheader' => 'Role & Access',
+             'roles'     => $this->role->getData(),
+diff --git a/application/controllers/Admin/Setting.php b/application/controllers/Admin/Setting.php
+index b190321..3a7a885 100755
+--- a/application/controllers/Admin/Setting.php
++++ b/application/controllers/Admin/Setting.php
+@@ -1,263 +1,263 @@
+-<?php
+-defined('BASEPATH') OR exit('No direct script access allowed');
+-
+-class Setting extends CI_Controller 
+-{
+-	public function __construct()
+-	{
+-		parent::__construct();
+-        $this->load->library('form_validation');
+-        $this->load->model('Setting_model');
+-		is_logged_in();
+-        check_role('admin');
+-	}
+-
+-    public function index()
+-    {
+-        $data['heading']        = 'Pengaturan Umum';
+-        $data['subheading']     = 'Upload Logo';
+-        $data['konfig']         = $this->Setting_model->getSetting();
+-
+-        $this->load->view('admin/template/header');
+-        $this->load->view('admin/template/sidebar');
+-    
+-        if (isset($_POST['form_logo'])) {
+-
+-            $valid = 1;
+-            $path = $_FILES['logo']['name'];
+-            $path_tmp = $_FILES['logo']['tmp_name'];
+-            
+-            if ($path != '') {
+-                $ext = pathinfo($path, PATHINFO_EXTENSION);
+-                $file_name = basename($path, '.' . $ext);
+-                
+-                // Validasi ekstensi
+-                $ext_check = $this->Setting_model->CheckGambar($ext);
+-                if ($ext_check == FALSE) {
+-                    $valid = 0;
+-                    $this->session->set_flashdata('error', 'Anda harus mengunggah file dengan ekstensi jpg, jpeg, gif, atau png');
+-                }
+-            } else {
+-                $valid = 0;
+-                $this->session->set_flashdata('error', 'Anda harus memilih gambar untuk diunggah');
+-            }
+-    
+-            if ($valid == 1) {
+-                // Hapus logo lama
+-                if (file_exists('./uploads/img/' . $data['konfig']['logo'])) {
+-                    unlink('./uploads/img/' . $data['konfig']['logo']);
+-                }
+-    
+-                // Update logo baru
+-                $final_name = 'logo' . '.' . $ext;
+-                move_uploaded_file($path_tmp, './uploads/img/' . $final_name);
+-    
+-                // Update database
+-                $form_data = array(
+-                    'logo' => $final_name
+-                );
+-                $this->Setting_model->Update($form_data);
+-                $this->session->set_flashdata('flash', 'Logo berhasil diupdate');
+-                redirect('Admin/Setting');
+-            } else {
+-                $this->session->set_flashdata('error', 'Gambar gagal di upload');
+-                redirect('Admin/Setting');
+-            }
+-        }
+-        $this->load->view('admin/setting/logo', $data);
+-        $this->load->view('admin/template/footer');
+-    }
+-       
+-
+-    public function Icon()
+-	{
+-        $data['heading']        = 'Pengaturan Umum';
+-        $data['subheading']     = 'Upload Favicon';
+-        $data['konfig']         = $this->Setting_model->getSetting();
+-        
+-		$this->load->view('admin/template/header');
+-		$this->load->view('admin/template/sidebar');
+-
+-        if (isset($_POST['form_icon'])) {
+-
+-            $valid = 1;
+-            $path = $_FILES['icon']['name'];
+-            $path_tmp = $_FILES['icon']['tmp_name'];
+-            
+-            if ($path != '') {
+-                $ext = pathinfo($path, PATHINFO_EXTENSION);
+-                $file_name = basename($path, '.' . $ext);
+-                
+-                // Validasi ekstensi
+-                $ext_check = $this->Setting_model->CheckGambar($ext);
+-                if ($ext_check == FALSE) {
+-                    $valid = 0;
+-                    $this->session->set_flashdata('error', 'Anda harus mengunggah file dengan ekstensi jpg, jpeg, gif, atau png');
+-                }
+-            } else {
+-                $valid = 0;
+-                $this->session->set_flashdata('error', 'Anda harus memilih gambar untuk diunggah');
+-            }
+-    
+-            if ($valid == 1) {
+-                // Hapus logo lama
+-                if (file_exists('./uploads/img/' . $data['konfig']['icon'])) {
+-                    unlink('./uploads/img/' . $data['konfig']['icon']);
+-                }
+-    
+-                // Update logo baru
+-                $final_name = 'icon' . '.' . $ext;
+-                move_uploaded_file($path_tmp, './uploads/img/' . $final_name);
+-    
+-                // Update database
+-                $form_data = array(
+-                    'icon' => $final_name
+-                );
+-                $this->Setting_model->Update($form_data);
+-                $this->session->set_flashdata('flash', 'Icon berhasil diupdate');
+-                redirect('Admin/Setting/Icon');
+-            } else {
+-                $this->session->set_flashdata('error', 'Icon gagal di upload');
+-                redirect('Admin/Setting/Icon');
+-            }
+-        }
+-
+-
+-		$this->load->view('admin/setting/icon', $data);
+-		$this->load->view('admin/template/footer');
+-	}
+-
+-    public function General()
+-    {
+-        $data['heading']        = 'Pengaturan Umum';
+-        $data['subheading']     = 'Ubah Nama Web';
+-        $data['konfig']         = $this->Setting_model->getSetting();
+-    
+-        $this->form_validation->set_rules('nama_web', 'Nama Web', 'required');
+-        $this->form_validation->set_rules('tag_web', 'Nama Tag Web', 'required');
+-        $this->form_validation->set_rules('deskripsi_web', 'Deskripsi Web', 'required');
+-    
+-        if ($this->form_validation->run() == FALSE) {
+-            $this->load->view('admin/template/header');
+-            $this->load->view('admin/template/sidebar');
+-            $this->load->view('admin/setting/general', $data);
+-            $this->load->view('admin/template/footer');
+-        } else {
+-            $form_data = array(
+-                'nama_web' => $this->input->post('nama_web'),
+-                'tag_web' => $this->input->post('tag_web'),
+-                'deskripsi_web' => $this->input->post('deskripsi_web')
+-            );
+-            $this->Setting_model->Update($form_data);
+-            $this->session->set_flashdata('flash', 'Pengaturan Nama Web berhasil diupdate');
+-            redirect('Admin/Setting/General');
+-        }
+-    }
+-    
+-
+-    public function Kontak()
+-	{
+-        $data['heading']        = 'Pengaturan Umum';
+-        $data['subheading']     = 'Ubah Kontak Web';
+-        $data['konfig']         = $this->Setting_model->getSetting();
+-
+-        $this->form_validation->set_rules('email_web', 'Email Web', 'required');
+-        $this->form_validation->set_rules('phone_web', 'No Tlp Web', 'required');
+-        $this->form_validation->set_rules('alamat_web', 'Alamat Web', 'required');
+-
+-        if ($this->form_validation->run() == FALSE) {
+-            $this->load->view('admin/template/header');
+-            $this->load->view('admin/template/sidebar');
+-            $this->load->view('admin/setting/kontak', $data);
+-            $this->load->view('admin/template/footer');
+-        } else {
+-            $form_data = array(
+-                'email_web' => $this->input->post('email_web'),
+-                'phone_web' => $this->input->post('phone_web'),
+-                'alamat_web' => $this->input->post('alamat_web')
+-            );
+-            $this->Setting_model->Update($form_data);
+-            $this->session->set_flashdata('flash', 'Pengaturan Kontak Web berhasil diupdate');
+-            redirect('Admin/Setting/Kontak');
+-        }
+-	}
+-
+-    public function Sosmed()
+-    {
+-        $data['heading']    = 'Pengaturan Umum';
+-        $data['subheading'] = 'Ubah Media Sosial';
+-        $data['konfig']     = $this->Setting_model->getSetting();
+-    
+-        if ($this->input->post()) {
+-            // Data dari form
+-            $form_data = array(
+-                'twitter'   => $this->input->post('twitter'),
+-                'facebook'  => $this->input->post('facebook'),
+-                'instagram' => $this->input->post('instagram'),
+-                'youtube'   => $this->input->post('youtube')
+-            );
+-    
+-            // Proses update ke database
+-            $this->Setting_model->Update($form_data);
+-            $this->session->set_flashdata('flash', 'Pengaturan Sosmed berhasil diupdate');
+-            
+-            // Redirect setelah update
+-            redirect('Admin/Setting/Sosmed');
+-        }
+-    
+-        // Load view
+-        $this->load->view('admin/template/header');
+-        $this->load->view('admin/template/sidebar');
+-        $this->load->view('admin/setting/sosmed', $data);
+-        $this->load->view('admin/template/footer');
+-    }
+-
+-    public function UpdatePassword()
+-    {
+-        $data = [
+-            'heading'       => 'Pengaturan Umum',
+-            'subheading'    => 'Update Password',
+-            'admin'         => $this->Setting_model->getAdmin($this->session->userdata('id_admin'))
+-        ];
+-    
+-        $this->form_validation->set_rules('current_passwordadmin', 'Current Password', 'required|trim');
+-        $this->form_validation->set_rules('new_passwordadmin1', 'New Password', 'required|trim|min_length[8]|matches[new_passwordadmin2]', [
+-            'min_length' => 'Password terlalu pendek!',
+-            'matches' => 'Password tidak sama!',
+-        ]);
+-        $this->form_validation->set_rules('new_passwordadmin2', 'Confirm New Password', 'required|trim|min_length[8]|matches[new_passwordadmin1]', [
+-            'min_length' => 'Password terlalu pendek!',
+-            'matches' => 'Password tidak sama!',
+-        ]);
+-    
+-        if ($this->form_validation->run() == FALSE) {
+-            $this->load->view('admin/template/header');
+-            $this->load->view('admin/template/sidebar');
+-            $this->load->view('admin/setting/password', $data);
+-            $this->load->view('admin/template/footer');
+-        } else {
+-            $current_passwordadmin = $this->input->post('current_passwordadmin');
+-            $new_password = $this->input->post('new_passwordadmin1');
+-    
+-            if (!password_verify($current_passwordadmin, $data['admin']['password'])) {
+-                $this->session->set_flashdata('error', 'Password Tidak Sesuai!');
+-                redirect('Admin/Setting/UpdatePassword'); // Konsisten
+-            } else {
+-                if ($current_passwordadmin == $new_password) {
+-                    $this->session->set_flashdata('error', 'Password Harus berbeda dengan password sebelumnya!');
+-                    redirect('Admin/Setting/UpdatePassword'); // Konsisten
+-                } else {
+-                    $password_hash = password_hash($new_password, PASSWORD_DEFAULT);
+-    
+-                    $this->db->set('password', $password_hash);
+-                    $this->db->where('username', $this->session->userdata('username'));
+-                    $this->db->update('tab_admin');
+-    
+-                    $this->session->set_flashdata('flash', 'Password Berhasil Diupdate');
+-                    redirect('Admin/Setting/UpdatePassword'); // Konsisten
+-                }
+-            }
+-        }
+-    }    
+-    
++<?php
++defined('BASEPATH') OR exit('No direct script access allowed');
++
++class Setting extends CI_Controller 
++{
++	public function __construct()
++	{
++		parent::__construct();
++        $this->load->library('form_validation');
++        $this->load->model('Setting_model');
++		is_logged_in();
++        check_role('admin');
++	}
++
++    public function index()
++    {
++        $data['heading']        = 'Pengaturan Umum';
++        $data['subheading']     = 'Upload Logo';
++        $data['konfig']         = $this->Setting_model->getSetting();
++
++        $this->load->view('admin/template/header');
++        $this->load->view('admin/template/sidebar');
++    
++        if (isset($_POST['form_logo'])) {
++
++            $valid = 1;
++            $path = $_FILES['logo']['name'];
++            $path_tmp = $_FILES['logo']['tmp_name'];
++            
++            if ($path != '') {
++                $ext = pathinfo($path, PATHINFO_EXTENSION);
++                $file_name = basename($path, '.' . $ext);
++                
++                // Validasi ekstensi
++                $ext_check = $this->Setting_model->CheckGambar($ext);
++                if ($ext_check == FALSE) {
++                    $valid = 0;
++                    $this->session->set_flashdata('error', 'Anda harus mengunggah file dengan ekstensi jpg, jpeg, gif, atau png');
++                }
++            } else {
++                $valid = 0;
++                $this->session->set_flashdata('error', 'Anda harus memilih gambar untuk diunggah');
++            }
++    
++            if ($valid == 1) {
++                // Hapus logo lama
++                if (file_exists('./uploads/img/' . $data['konfig']['logo'])) {
++                    unlink('./uploads/img/' . $data['konfig']['logo']);
++                }
++    
++                // Update logo baru
++                $final_name = 'logo' . '.' . $ext;
++                move_uploaded_file($path_tmp, './uploads/img/' . $final_name);
++    
++                // Update database
++                $form_data = array(
++                    'logo' => $final_name
++                );
++                $this->Setting_model->Update($form_data);
++                $this->session->set_flashdata('flash', 'Logo berhasil diupdate');
++                redirect('Admin/Setting');
++            } else {
++                $this->session->set_flashdata('error', 'Gambar gagal di upload');
++                redirect('Admin/Setting');
++            }
++        }
++        $this->load->view('admin/setting/logo', $data);
++        $this->load->view('admin/template/footer');
++    }
++       
++
++    public function Icon()
++	{
++        $data['heading']        = 'Pengaturan Umum';
++        $data['subheading']     = 'Upload Favicon';
++        $data['konfig']         = $this->Setting_model->getSetting();
++        
++		$this->load->view('admin/template/header');
++		$this->load->view('admin/template/sidebar');
++
++        if (isset($_POST['form_icon'])) {
++
++            $valid = 1;
++            $path = $_FILES['icon']['name'];
++            $path_tmp = $_FILES['icon']['tmp_name'];
++            
++            if ($path != '') {
++                $ext = pathinfo($path, PATHINFO_EXTENSION);
++                $file_name = basename($path, '.' . $ext);
++                
++                // Validasi ekstensi
++                $ext_check = $this->Setting_model->CheckGambar($ext);
++                if ($ext_check == FALSE) {
++                    $valid = 0;
++                    $this->session->set_flashdata('error', 'Anda harus mengunggah file dengan ekstensi jpg, jpeg, gif, atau png');
++                }
++            } else {
++                $valid = 0;
++                $this->session->set_flashdata('error', 'Anda harus memilih gambar untuk diunggah');
++            }
++    
++            if ($valid == 1) {
++                // Hapus logo lama
++                if (file_exists('./uploads/img/' . $data['konfig']['icon'])) {
++                    unlink('./uploads/img/' . $data['konfig']['icon']);
++                }
++    
++                // Update logo baru
++                $final_name = 'icon' . '.' . $ext;
++                move_uploaded_file($path_tmp, './uploads/img/' . $final_name);
++    
++                // Update database
++                $form_data = array(
++                    'icon' => $final_name
++                );
++                $this->Setting_model->Update($form_data);
++                $this->session->set_flashdata('flash', 'Icon berhasil diupdate');
++                redirect('Admin/Setting/Icon');
++            } else {
++                $this->session->set_flashdata('error', 'Icon gagal di upload');
++                redirect('Admin/Setting/Icon');
++            }
++        }
++
++
++		$this->load->view('admin/setting/icon', $data);
++		$this->load->view('admin/template/footer');
++	}
++
++    public function General()
++    {
++        $data['heading']        = 'Pengaturan Umum';
++        $data['subheading']     = 'Ubah Nama Web';
++        $data['konfig']         = $this->Setting_model->getSetting();
++    
++        $this->form_validation->set_rules('nama_web', 'Nama Web', 'required');
++        $this->form_validation->set_rules('tag_web', 'Nama Tag Web', 'required');
++        $this->form_validation->set_rules('deskripsi_web', 'Deskripsi Web', 'required');
++    
++        if ($this->form_validation->run() == FALSE) {
++            $this->load->view('admin/template/header');
++            $this->load->view('admin/template/sidebar');
++            $this->load->view('admin/setting/general', $data);
++            $this->load->view('admin/template/footer');
++        } else {
++            $form_data = array(
++                'nama_web' => $this->input->post('nama_web'),
++                'tag_web' => $this->input->post('tag_web'),
++                'deskripsi_web' => $this->input->post('deskripsi_web')
++            );
++            $this->Setting_model->Update($form_data);
++            $this->session->set_flashdata('flash', 'Pengaturan Nama Web berhasil diupdate');
++            redirect('Admin/Setting/General');
++        }
++    }
++    
++
++    public function Kontak()
++	{
++        $data['heading']        = 'Pengaturan Umum';
++        $data['subheading']     = 'Ubah Kontak Web';
++        $data['konfig']         = $this->Setting_model->getSetting();
++
++        $this->form_validation->set_rules('email_web', 'Email Web', 'required');
++        $this->form_validation->set_rules('phone_web', 'No Tlp Web', 'required');
++        $this->form_validation->set_rules('alamat_web', 'Alamat Web', 'required');
++
++        if ($this->form_validation->run() == FALSE) {
++            $this->load->view('admin/template/header');
++            $this->load->view('admin/template/sidebar');
++            $this->load->view('admin/setting/kontak', $data);
++            $this->load->view('admin/template/footer');
++        } else {
++            $form_data = array(
++                'email_web' => $this->input->post('email_web'),
++                'phone_web' => $this->input->post('phone_web'),
++                'alamat_web' => $this->input->post('alamat_web')
++            );
++            $this->Setting_model->Update($form_data);
++            $this->session->set_flashdata('flash', 'Pengaturan Kontak Web berhasil diupdate');
++            redirect('Admin/Setting/Kontak');
++        }
++	}
++
++    public function Sosmed()
++    {
++        $data['heading']    = 'Pengaturan Umum';
++        $data['subheading'] = 'Ubah Media Sosial';
++        $data['konfig']     = $this->Setting_model->getSetting();
++    
++        if ($this->input->post()) {
++            // Data dari form
++            $form_data = array(
++                'twitter'   => $this->input->post('twitter'),
++                'facebook'  => $this->input->post('facebook'),
++                'instagram' => $this->input->post('instagram'),
++                'youtube'   => $this->input->post('youtube')
++            );
++    
++            // Proses update ke database
++            $this->Setting_model->Update($form_data);
++            $this->session->set_flashdata('flash', 'Pengaturan Sosmed berhasil diupdate');
++            
++            // Redirect setelah update
++            redirect('Admin/Setting/Sosmed');
++        }
++    
++        // Load view
++        $this->load->view('admin/template/header');
++        $this->load->view('admin/template/sidebar');
++        $this->load->view('admin/setting/sosmed', $data);
++        $this->load->view('admin/template/footer');
++    }
++
++    public function UpdatePassword()
++    {
++        $data = [
++            'heading'       => 'Pengaturan Umum',
++            'subheading'    => 'Update Password',
++            'admin'         => $this->Setting_model->getAdmin($this->session->userdata('id_admin'))
++        ];
++    
++        $this->form_validation->set_rules('current_passwordadmin', 'Current Password', 'required|trim');
++        $this->form_validation->set_rules('new_passwordadmin1', 'New Password', 'required|trim|min_length[8]|matches[new_passwordadmin2]', [
++            'min_length' => 'Password terlalu pendek!',
++            'matches' => 'Password tidak sama!',
++        ]);
++        $this->form_validation->set_rules('new_passwordadmin2', 'Confirm New Password', 'required|trim|min_length[8]|matches[new_passwordadmin1]', [
++            'min_length' => 'Password terlalu pendek!',
++            'matches' => 'Password tidak sama!',
++        ]);
++    
++        if ($this->form_validation->run() == FALSE) {
++            $this->load->view('admin/template/header');
++            $this->load->view('admin/template/sidebar');
++            $this->load->view('admin/setting/password', $data);
++            $this->load->view('admin/template/footer');
++        } else {
++            $current_passwordadmin = $this->input->post('current_passwordadmin');
++            $new_password = $this->input->post('new_passwordadmin1');
++    
++            if (!password_verify($current_passwordadmin, $data['admin']['password'])) {
++                $this->session->set_flashdata('error', 'Password Tidak Sesuai!');
++                redirect('Admin/Setting/UpdatePassword'); // Konsisten
++            } else {
++                if ($current_passwordadmin == $new_password) {
++                    $this->session->set_flashdata('error', 'Password Harus berbeda dengan password sebelumnya!');
++                    redirect('Admin/Setting/UpdatePassword'); // Konsisten
++                } else {
++                    $password_hash = password_hash($new_password, PASSWORD_DEFAULT);
++    
++                    $this->db->set('password', $password_hash);
++                    $this->db->where('id_user', (int) $this->session->userdata('id_admin'));
++                    $this->db->update('tab_user');
++    
++                    $this->session->set_flashdata('flash', 'Password Berhasil Diupdate');
++                    redirect('Admin/Setting/UpdatePassword'); // Konsisten
++                }
++            }
++        }
++    }    
++    
+ }
+\ No newline at end of file
+diff --git a/application/controllers/Admin/User.php b/application/controllers/Admin/User.php
+index c0dfd14..38daecf 100755
+--- a/application/controllers/Admin/User.php
++++ b/application/controllers/Admin/User.php
+@@ -17,7 +17,7 @@ class User extends Admin_Controller
+     private function base($extra = [])
+     {
+         return $extra + [
+-            'title'  => 'Admin HSEO | Pengaturan User',
++            'title'  => 'Admin Cakra Training Center | Pengaturan User',
+             'header' => 'User Management',
+             'user'   => $this->user->getData(),
+             'role'   => $this->role->getData(),
+diff --git a/application/controllers/Akun.php b/application/controllers/Akun.php
+index 7d9a550..d108702 100644
+--- a/application/controllers/Akun.php
++++ b/application/controllers/Akun.php
+@@ -18,7 +18,7 @@ class Akun extends CI_Controller
+     private function base($judul)
+     {
+         return [
+-            'title' => $judul . ' - ' . ($this->Setting_model->getSetting()['nama_web'] ?? 'HSEO'),
++            'title' => $judul . ' - ' . ($this->Setting_model->getSetting()['nama_web'] ?? 'Cakra Training Center'),
+             'page_title' => $judul,
+             'konfig' => $this->Setting_model->getSetting(),
+             'menu_kategori' => $this->Training_model->getKategori(),
+@@ -105,7 +105,7 @@ class Akun extends CI_Controller
+         $this->wajibLogin();
+         $data = $this->base('Akun Saya');
+         $data['me'] = $this->me;
+-        $data['riwayat'] = $this->Pendaftaran_model->riwayatPeserta($this->me['id_peserta']);
++        $data['riwayat'] = $this->Pendaftaran_model->riwayatAkun($this->me);
+         $data['berkas'] = $this->db->order_by('created_at', 'DESC')->get_where('tab_peserta_berkas', ['id_peserta' => $this->me['id_peserta']])->result_array();
+         $data['jenis'] = self::JENIS;
+         $data['materi'] = $this->db->query("SELECT f.*, t.judul_training FROM tab_batch_file f JOIN tab_pendaftaran p ON p.id_jadwal = f.id_jadwal AND p.id_peserta = ? AND p.status = 'lunas' JOIN tab_training t ON t.id_training = p.id_training WHERE f.tipe = 'materi' ORDER BY f.created_at DESC", [$this->me['id_peserta']])->result_array();
+@@ -114,7 +114,7 @@ class Akun extends CI_Controller
+         foreach ($data['riwayat'] as $r) {
+             if ($r['status'] === 'lunas' && $r['id_jadwal']) {
+                 $j = $this->Training_model->getJadwalById($r['id_jadwal']);
+-                if ($j && !empty($j['link_grup_wa'])) {
++                if ($j && (int) $j['id_jadwal'] === (int) $r['id_jadwal'] && preg_match('#^https?://#i', (string) $j['link_grup_wa'])) {
+                     $data['grup'][$r['id_pendaftaran']] = $j['link_grup_wa'];
+                 }
+             }
+diff --git a/application/controllers/Auth.php b/application/controllers/Auth.php
+index 87f9c97..65af0d7 100755
+--- a/application/controllers/Auth.php
++++ b/application/controllers/Auth.php
+@@ -12,8 +12,13 @@ class Auth extends CI_Controller
+ 
+     public function index()
+     {
++        if ($this->session->userdata('id_admin') || hx_remember_restore()) {
++            redirect('Admin/Panel');
++        }
+         $data['title'] = 'Masuk Admin';
+-        $this->form_validation->set_rules('username', 'Username / NIK', 'required|trim');
++        $data['csrf'] = $this->_csrfToken();
++        $data['bisaIngat'] = hx_auth_secret() !== '';
++        $this->form_validation->set_rules('username', 'Username', 'required|trim');
+         $this->form_validation->set_rules('password', 'Password', 'required|trim');
+ 
+         if ($this->form_validation->run() == false) {
+@@ -23,41 +28,51 @@ class Auth extends CI_Controller
+         }
+     }
+ 
++    const LOGIN_MAX = 10;            // gagal login per jendela RESET_WINDOW
++
+     private function _login()
+     {
+-        $identifier = $this->input->post('username', TRUE);
+-        $password = $this->input->post('password', FALSE);
+-        $admin = $this->db->group_start()->where('username', $identifier)->or_where('email', $identifier)->group_end()
+-            ->where('is_active', 1)->get('tab_admin')->row_array();
+-        if ($admin && password_verify($password, $admin['password'])) {
+-            $this->_startAdmin($admin['id_admin'], $admin['username'], $admin['nama'], $admin['photo'], 1);
++        if (!$this->_csrfValid()) {
++            $this->session->set_flashdata('error', 'Sesi formulir kedaluwarsa. Silakan coba lagi.');
++            redirect('Auth');
++        }
++        $identifier = (string) $this->input->post('username', TRUE);
++        $password = (string) $this->input->post('password', FALSE);
++        $this->ingat = $this->input->post('remember') === '1';
++        $kunciIp = 'login_ip_' . $this->input->ip_address();
++        $kunciId = 'login_id_' . strtolower($identifier);
++        if ($this->_terlaluBanyak($kunciIp, self::LOGIN_MAX, false) || $this->_terlaluBanyak($kunciId, self::LOGIN_MAX, false)) {
++            $this->session->set_flashdata('error', 'Terlalu banyak percobaan gagal. Coba lagi dalam 15 menit.');
++            redirect('Auth');
+         }
+-
+         $user = $this->auth->getUserByIdentifier($identifier);
+         if ($user && password_verify($password, $user['password'])) {
+             $punyaAkses = (int) $user['role_id'] === 1
+                 || $this->db->where(['role_id' => (int) $user['role_id'], 'access' => 1])->count_all_results('tab_access') > 0;
+             if ($punyaAkses) {
+-                $this->_startAdmin($user['id_user'], $user['username'], $user['nama'], $user['foto'], (int) $user['role_id']);
++                $this->_startAdmin($user['id_user'], $user['username'], $user['nama'], $user['foto'], (int) $user['role_id'], 'user', $user['password']);
+             }
+             $this->session->set_flashdata('error', 'Akun tidak punya akses admin.');
+             redirect('Auth');
+         }
+-        $this->session->set_flashdata('error', ($admin || $user) ? 'Password Salah!' : 'Akun Tidak Ditemukan!');
++        // Pesan generik: tidak membocorkan apakah username/email terdaftar.
++        $this->_catatGagal($kunciIp);
++        $this->_catatGagal($kunciId);
++        $this->session->set_flashdata('error', 'Username/NIK atau password salah.');
+         redirect('Auth');
+     }
+ 
+-    private function _startAdmin($id, $username, $nama, $foto, $roleId = 1)
++    /** @var bool checkbox "Ingat saya" pada request login ini */
++    private $ingat = false;
++
++    private function _startAdmin($id, $username, $nama, $foto, $roleId, $tipe, $passwordHash)
+     {
+-        $this->session->set_userdata([
+-            'id_admin'  => $id,
+-            'role_id'   => (int) $roleId,
+-            'username'  => $username,
+-            'nama'      => $nama,
+-            'foto'      => $foto,
+-            'role'      => 'admin',
+-            'logged_in' => TRUE
+-        ]);
++        hx_auth_start_session($id, $username, $nama, $foto, $roleId);
++        if ($this->ingat) {
++            hx_remember_issue($tipe, $id, $passwordHash);
++        } else {
++            hx_remember_clear();
++        }
+         $this->session->set_flashdata('success', 'Login berhasil. Selamat datang!');
+         redirect('Admin/Panel');
+     }
+@@ -79,6 +94,8 @@ class Auth extends CI_Controller
+             'cabang_id',
+             'logged_in'
+         ]);
++        hx_remember_clear();
++        $this->session->sess_regenerate(TRUE);
+         redirect('Auth');
+     }
+ 
+@@ -130,7 +147,7 @@ class Auth extends CI_Controller
+ 
+         $akun = $this->auth->cariAkunReset($identitas);
+         if ($akun && !empty($akun['email']) && filter_var($akun['email'], FILTER_VALIDATE_EMAIL)) {
+-            $link = base_url('Auth/ResetPassword?t=' . rawurlencode($this->_buatToken($akun)));
++            $link = $this->_appUrl('Auth/ResetPassword?t=' . rawurlencode($this->_buatToken($akun)));
+             if (!$this->_emailReset($akun, $link)) {
+                 log_message('error', 'Reset password: email gagal dikirim untuk akun ' . $akun['tipe'] . '#' . $akun['id']);
+                 if (ENVIRONMENT === 'development') {
+@@ -184,21 +201,32 @@ class Auth extends CI_Controller
+ 
+     private function _secret()
+     {
+-        $s = (string) getenv('HSEO_RESET_SECRET');
+-        if ($s === '') {
++        return hx_auth_secret();
++    }
++
++    /**
++     * Base URL tepercaya untuk tautan di email. base_url() diturunkan dari header Host (bisa dipalsukan
++     * -> reset link poisoning), jadi pakai HSEO_APP_URL / config hseo_secret['app_url'] bila diset.
++     */
++    private function _appUrl($path)
++    {
++        $u = (string) getenv('HSEO_APP_URL');
++        if ($u === '') {
+             $this->config->load('hseo_secret', TRUE, TRUE);
+-            $s = (string) $this->config->item('reset_secret', 'hseo_secret');
++            $u = (string) $this->config->item('app_url', 'hseo_secret');
+         }
+-        return strlen($s) >= 32 ? $s : '';
++        if ($u === '' || !filter_var($u, FILTER_VALIDATE_URL)) {
++            log_message('error', 'Reset password: HSEO_APP_URL/app_url belum diset, tautan memakai Host header.');
++            return base_url($path);
++        }
++        return rtrim($u, '/') . '/' . ltrim($path, '/');
+     }
+ 
+-    private function _b64($s) { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
+-    private function _unb64($s) { return base64_decode(strtr($s, '-_', '+/')); }
+ 
+     private function _buatToken(array $akun)
+     {
+-        $payload = $this->_b64(json_encode(['k' => $akun['tipe'], 'i' => (int) $akun['id'], 'e' => time() + self::RESET_TTL]));
+-        return $payload . '.' . $this->_b64(hash_hmac('sha256', $payload . '|' . $akun['password'], $this->_secret(), true));
++        $payload = hx_b64(json_encode(['k' => $akun['tipe'], 'i' => (int) $akun['id'], 'e' => time() + self::RESET_TTL]));
++        return $payload . '.' . hx_b64(hash_hmac('sha256', $payload . '|' . $akun['password'], $this->_secret(), true));
+     }
+ 
+     private function _cekToken($token)
+@@ -207,7 +235,7 @@ class Auth extends CI_Controller
+             return null;
+         }
+         list($payload, $sig) = explode('.', $token, 2);
+-        $d = json_decode((string) $this->_unb64($payload), true);
++        $d = json_decode((string) hx_unb64($payload), true);
+         if (!is_array($d) || empty($d['k']) || empty($d['i']) || empty($d['e']) || (int) $d['e'] < time()) {
+             return null;
+         }
+@@ -215,7 +243,7 @@ class Auth extends CI_Controller
+         if (!$akun) {
+             return null;
+         }
+-        $expect = $this->_b64(hash_hmac('sha256', $payload . '|' . $akun['password'], $this->_secret(), true));
++        $expect = hx_b64(hash_hmac('sha256', $payload . '|' . $akun['password'], $this->_secret(), true));
+         return hash_equals($expect, $sig) ? $akun : null;
+     }
+ 
+@@ -223,7 +251,7 @@ class Auth extends CI_Controller
+     {
+         $this->load->library('email');
+         $web  = $this->db->get('tab_konfig')->row_array();
+-        $nama = !empty($web['nama_web']) ? $web['nama_web'] : 'HSEO';
++        $nama = !empty($web['nama_web']) ? $web['nama_web'] : 'Cakra Training Center';
+         $from = !empty($web['email_web']) ? $web['email_web'] : 'no-reply@localhost';
+         $this->email->clear(true);
+         $this->email->from($from, $nama);
+@@ -236,19 +264,30 @@ class Auth extends CI_Controller
+         return (bool) @$this->email->send(false);
+     }
+ 
+-    /** Rate limit sederhana berbasis file cache (application/cache). */
+-    private function _terlaluBanyak($kunci)
++    /**
++     * Rate limit sederhana berbasis file cache (application/cache).
++     * $hitung=true: setiap panggilan dihitung (reset); false: hanya cek, hitung via _catatGagal (login).
++     */
++    private function _terlaluBanyak($kunci, $max = self::RESET_MAX, $hitung = true)
+     {
+         $this->load->driver('cache', ['adapter' => 'file']);
+-        $k = 'hx_reset_' . hash('sha256', $kunci);
+-        $n = (int) $this->cache->get($k);
+-        if ($n >= self::RESET_MAX) {
++        $n = (int) $this->cache->get('hx_reset_' . hash('sha256', $kunci));
++        if ($n >= $max) {
+             return true;
+         }
+-        $this->cache->save($k, $n + 1, self::RESET_WINDOW);
++        if ($hitung) {
++            $this->_catatGagal($kunci);
++        }
+         return false;
+     }
+ 
++    private function _catatGagal($kunci)
++    {
++        $this->load->driver('cache', ['adapter' => 'file']);
++        $k = 'hx_reset_' . hash('sha256', $kunci);
++        $this->cache->save($k, (int) $this->cache->get($k) + 1, self::RESET_WINDOW);
++    }
++
+     /** CSRF per sesi khusus form reset (csrf global CI masih nonaktif karena form legacy). */
+     private function _csrfToken()
+     {
+diff --git a/application/controllers/Daftar.php b/application/controllers/Daftar.php
+index 856ce23..14b2115 100755
+--- a/application/controllers/Daftar.php
++++ b/application/controllers/Daftar.php
+@@ -3,6 +3,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
+ 
+ class Daftar extends CI_Controller
+ {
++    const TOKEN_MAKS = 10;
++
+     const TEKS = ['nama', 'email', 'telp', 'perusahaan', 'jabatan', 'kota', 'catatan', 'nik', 'tempat_lahir', 'tgl_lahir', 'jenis_kelamin', 'pendidikan', 'alamat'];
+ 
+     public function __construct()
+@@ -28,7 +30,8 @@ class Daftar extends CI_Controller
+         $data['form'] = [
+             'id_training' => $idTraining, 'id_jadwal' => $idJadwal, 'jumlah_peserta' => 1, 'metode_bayar' => 'wa',
+         ] + array_fill_keys(self::TEKS, '');
+-        $data['errors'] = '';
++        $data['errors'] = (string) $this->session->flashdata('daftar_error');
++        $data['form_token'] = $this->tokenBaru();
+         $data['start'] = ($idTraining && $idJadwal) ? 1 : 0;
+         $this->render($data);
+     }
+@@ -39,6 +42,20 @@ class Daftar extends CI_Controller
+             redirect('daftar');
+         }
+         $this->Pendaftaran_model->expireHold();
++
++        // token sekali pakai: cegah kirim ganda (refresh/back/double-click)
++        $token = (string) $this->input->post('_dt');
++        $tokens = (array) $this->session->userdata('daftar_tokens');
++        $selesai = (array) $this->session->userdata('daftar_selesai');
++        if (!in_array($token, $tokens, true)) {
++            if ($token !== '' && isset($selesai[$token])) {
++                $this->session->set_flashdata('daftar_notice', 'Pendaftaran ini sudah tersimpan sebelumnya.');
++                redirect(reg_url_status($selesai[$token]), 'location', 303);
++            }
++            $this->session->set_flashdata('daftar_error', 'Sesi formulir sudah berakhir. Silakan isi ulang formulir.');
++            redirect('daftar', 'location', 303);
++        }
++
+         $this->form_validation->set_rules('id_training', 'Pelatihan', 'required|integer');
+         $this->form_validation->set_rules('nama', 'Nama', 'required|max_length[150]');
+         $this->form_validation->set_rules('email', 'Email', 'required|valid_email|max_length[150]');
+@@ -78,10 +95,19 @@ class Daftar extends CI_Controller
+             $data['form'] = $this->input->post(null, false) ?: [];
+             $data['form'] += ['id_training' => 0, 'id_jadwal' => 0, 'jumlah_peserta' => 1, 'metode_bayar' => 'wa'] + array_fill_keys(self::TEKS, '');
+             $data['errors'] = trim(strip_tags(validation_errors(' ', ' '))) . ' ' . $extra;
++            $data['form_token'] = $token; // belum dipakai, tetap berlaku
+             $data['start'] = 1;
+             return $this->render($data);
+         }
+ 
++        // pendaftar yang sama (email + batch) yang masih aktif: jangan buat baris baru
++        $dup = $this->Pendaftaran_model->cariDuplikat($this->input->post('email'), $training['id_training'], $jadwal ? $jadwal['id_jadwal'] : 0);
++        if ($dup) {
++            // jangan buka halaman status milik pendaftaran lain (cegah kebocoran data via email orang lain)
++            $this->session->set_flashdata('daftar_error', 'Email ini sudah terdaftar untuk pelatihan/batch yang sama. Gunakan tautan status yang Anda terima, atau hubungi admin via WhatsApp.');
++            redirect('daftar', 'location', 303);
++        }
++
+         $kode = $this->Pendaftaran_model->create([
+             'id_training' => $training['id_training'],
+             'id_jadwal' => $jadwal ? $jadwal['id_jadwal'] : null,
+@@ -100,25 +126,49 @@ class Daftar extends CI_Controller
+             'jenis_kelamin' => $this->input->post('jenis_kelamin'),
+             'pendidikan' => $this->input->post('pendidikan'),
+             'alamat' => $this->input->post('alamat'),
+-            'hold_sampai' => date('Y-m-d H:i:s', time() + max(1, (int) hx_setting('hold_hari', 3)) * 86400),
+         ]);
+-        redirect('daftar/sukses/' . $kode);
++        $this->tokenPakai($token, $kode);
++        $this->session->set_flashdata('daftar_baru', $kode); // pemicu pengalihan WhatsApp sekali saja
++        redirect(reg_url_status($kode), 'location', 303);
+     }
+ 
++    /** Halaman status/panel peserta (belum punya akun). Wajib token HMAC ?t= */
+     public function sukses($kode = '')
+     {
++        $this->Pendaftaran_model->expireHold();
+         $reg = $this->Pendaftaran_model->getByKode($kode);
+-        if (!$reg) {
++        if (!$reg || !reg_token_valid($reg['kode_reg'], $this->input->get('t'))) {
+             show_404();
+         }
+-        $data = $this->baseData('Pendaftaran Berhasil');
++        $data = $this->baseData('Status Pendaftaran');
+         $data['reg'] = $reg;
++        $data['sisa'] = $reg['status'] === 'baru' ? reg_sisa_detik($reg) : 0;
++        $data['notice'] = (string) $this->session->flashdata('daftar_notice');
++        $data['auto_wa'] = $reg['status'] === 'baru' && $this->session->flashdata('daftar_baru') === $reg['kode_reg'];
+         $this->load->view('layouts/hseo_header', $data);
+         $this->load->view('layouts/hseo_breadcrumb', $data);
+         $this->load->view('daftar-sukses', $data);
+         $this->load->view('layouts/hseo_footer', $data);
+     }
+ 
++    private function tokenBaru()
++    {
++        $tokens = (array) $this->session->userdata('daftar_tokens');
++        $t = bin2hex(random_bytes(16));
++        $tokens[] = $t;
++        $this->session->set_userdata('daftar_tokens', array_slice($tokens, -self::TOKEN_MAKS));
++        return $t;
++    }
++
++    /** Habiskan token; ingat kode hasilnya agar kirim ulang diarahkan ke halaman status. */
++    private function tokenPakai($token, $kode)
++    {
++        $tokens = array_values(array_diff((array) $this->session->userdata('daftar_tokens'), [$token]));
++        $selesai = (array) $this->session->userdata('daftar_selesai');
++        $selesai[$token] = $kode;
++        $this->session->set_userdata(['daftar_tokens' => $tokens, 'daftar_selesai' => array_slice($selesai, -self::TOKEN_MAKS, null, true)]);
++    }
++
+     private function baseData($judul)
+     {
+         $meta = $this->Setting_model->getMetaData('daftar');
+diff --git a/application/helpers/adminui_helper.php b/application/helpers/adminui_helper.php
+index 20f4310..95eaa3b 100755
+--- a/application/helpers/adminui_helper.php
++++ b/application/helpers/adminui_helper.php
+@@ -75,9 +75,10 @@ if (!function_exists('f_file')) {
+ if (!function_exists('badge_status')) {
+     function badge_status($s)
+     {
+-        $m = ['baru' => 'badge-soft-warning', 'dikonfirmasi' => 'badge-soft-info', 'lunas' => 'badge-soft-success', 'batal' => 'badge-soft-danger',
+-              'buka' => 'badge-soft-success', 'penuh' => 'badge-soft-danger', 'selesai' => 'badge-soft-secondary'];
+-        return '<span class="badge ' . ($m[$s] ?? 'badge-soft-secondary') . '">' . html_escape(ucfirst($s)) . '</span>';
++        $reg = reg_status_map();
++        $m = ['buka' => 'badge-soft-success', 'penuh' => 'badge-soft-danger', 'selesai' => 'badge-soft-secondary'];
++        $kelas = isset($reg[$s]) ? $reg[$s][2] : ($m[$s] ?? 'badge-soft-secondary');
++        return '<span class="badge ' . $kelas . '">' . html_escape(isset($reg[$s]) ? $reg[$s][0] : ucfirst($s)) . '</span>';
+     }
+ }
+ 
+diff --git a/application/helpers/auth_helper.php b/application/helpers/auth_helper.php
+index efa79e5..a2c8de3 100755
+--- a/application/helpers/auth_helper.php
++++ b/application/helpers/auth_helper.php
+@@ -1,41 +1,132 @@
+-<?php
+-defined('BASEPATH') or exit('No direct script access allowed');
+-
+-function is_logged_in()
+-{
+-    $ci = get_instance();
+-    if (!$ci->session->userdata('id_admin') && !$ci->session->userdata('id_member') && !$ci->session->userdata('id_dinas')) {
+-        redirect('Blocked');
+-    }
+-}
+-
+-/**
+- * Cek akses menu berdasar segmen URL (Admin/<Controller>). Superadmin (role_id 1) lolos semua.
+- * Role lain: harus ada baris tab_access (access=1) pada menu dengan url_menu cocok.
+- * Segmen tak terdaftar di tab_menu dianggap bebas (mis. endpoint pendukung).
+- */
+-function check_role_access()
+-{
+-    $ci = get_instance();
+-    $role = (int) $ci->session->userdata('role_id');
+-    if ($role === 1) {
+-        return;
+-    }
+-    $url = $ci->uri->segment(1) . '/' . $ci->uri->segment(2);
+-    $menu = $ci->db->get_where('tab_menu', ['url_menu' => $url])->row_array();
+-    if (!$menu || $url === 'Admin/Panel') {
+-        return;
+-    }
+-    $ok = $ci->db->where(['role_id' => $role, 'menu_access' => $menu['id_menu'], 'access' => 1])->count_all_results('tab_access');
+-    if (!$ok) {
+-        redirect('Blocked');
+-    }
+-}
+-
+-function check_role($role)
+-{
+-    $ci = get_instance();
+-    if ($ci->session->userdata('role') != $role) {
+-        redirect('Blocked'); 
+-    }
+-}
+\ No newline at end of file
++<?php
++defined('BASEPATH') or exit('No direct script access allowed');
++
++function is_logged_in()
++{
++    $ci = get_instance();
++    if (!$ci->session->userdata('id_admin') && !$ci->session->userdata('id_member') && !$ci->session->userdata('id_dinas')
++        && !hx_remember_restore()) {
++        redirect('Blocked');
++    }
++}
++
++/**
++ * Cek akses menu berdasar segmen URL (Admin/<Controller>). Superadmin (role_id 1) lolos semua.
++ * Role lain: harus ada baris tab_access (access=1) pada menu dengan url_menu cocok.
++ * Segmen tak terdaftar di tab_menu dianggap bebas (mis. endpoint pendukung).
++ */
++function check_role_access()
++{
++    $ci = get_instance();
++    $role = (int) $ci->session->userdata('role_id');
++    if ($role === 1) {
++        return;
++    }
++    $url = $ci->uri->segment(1) . '/' . $ci->uri->segment(2);
++    $menu = $ci->db->get_where('tab_menu', ['url_menu' => $url])->row_array();
++    if (!$menu || $url === 'Admin/Panel') {
++        return;
++    }
++    $ok = $ci->db->where(['role_id' => $role, 'menu_access' => $menu['id_menu'], 'access' => 1])->count_all_results('tab_access');
++    if (!$ok) {
++        redirect('Blocked');
++    }
++}
++
++function check_role($role)
++{
++    $ci = get_instance();
++    if ($ci->session->userdata('role') != $role) {
++        redirect('Blocked'); 
++    }
++}
++/* ================= Sesi admin & "Ingat saya" =================
++ * Cookie remember stateless: base64url(payload).hmac(payload|hash password, secret|remember).
++ * Otomatis batal bila password berubah; domain HMAC berbeda dari token reset agar tidak bisa saling dipakai.
++ */
++const HX_REMEMBER_COOKIE = 'hseo_remember';
++const HX_REMEMBER_TTL = 2592000; // 30 hari
++
++function hx_auth_secret()
++{
++    $s = (string) getenv('HSEO_RESET_SECRET');
++    if ($s === '') {
++        $ci = get_instance();
++        $ci->config->load('hseo_secret', TRUE, TRUE);
++        $s = (string) $ci->config->item('reset_secret', 'hseo_secret');
++    }
++    return strlen($s) >= 32 ? $s : '';
++}
++
++function hx_b64($s) { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
++function hx_unb64($s) { return base64_decode(strtr($s, '-_', '+/')); }
++
++/** Set data sesi admin + regenerasi ID sesi (cegah session fixation). */
++function hx_auth_start_session($id, $username, $nama, $foto, $roleId = 1)
++{
++    $ci = get_instance();
++    $ci->session->sess_regenerate(TRUE);
++    $ci->session->set_userdata([
++        'id_admin'  => $id,
++        'role_id'   => (int) $roleId,
++        'username'  => $username,
++        'nama'      => $nama,
++        'foto'      => $foto,
++        'role'      => 'admin',
++        'logged_in' => TRUE
++    ]);
++}
++
++function hx_remember_issue($tipe, $id, $passwordHash)
++{
++    $secret = hx_auth_secret();
++    if ($secret === '') {
++        return false;
++    }
++    $exp = time() + HX_REMEMBER_TTL;
++    $payload = hx_b64(json_encode(['k' => $tipe, 'i' => (int) $id, 'e' => $exp]));
++    $sig = hx_b64(hash_hmac('sha256', $payload . '|' . $passwordHash, $secret . '|remember', true));
++    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
++    return setcookie(HX_REMEMBER_COOKIE, $payload . '.' . $sig, [
++        'expires' => $exp, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax',
++    ]);
++}
++
++function hx_remember_clear()
++{
++    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
++    setcookie(HX_REMEMBER_COOKIE, '', ['expires' => time() - 3600, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
++    unset($_COOKIE[HX_REMEMBER_COOKIE]);
++}
++
++/** Pulihkan sesi admin dari cookie remember. @return bool */
++function hx_remember_restore()
++{
++    $token = isset($_COOKIE[HX_REMEMBER_COOKIE]) ? (string) $_COOKIE[HX_REMEMBER_COOKIE] : '';
++    $secret = hx_auth_secret();
++    if ($token === '' || $secret === '' || !preg_match('/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/', $token)) {
++        return false;
++    }
++    list($payload, $sig) = explode('.', $token, 2);
++    $d = json_decode((string) hx_unb64($payload), true);
++    if (!is_array($d) || empty($d['k']) || empty($d['i']) || empty($d['e']) || (int) $d['e'] < time()) {
++        hx_remember_clear();
++        return false;
++    }
++    $ci = get_instance();
++    if ($d['k'] === 'user') {
++        $row = $ci->db->where('id_user', (int) $d['i'])->get('tab_user')->row_array();
++        $ok = $row && ((int) $row['role_id'] === 1
++            || $ci->db->where(['role_id' => (int) $row['role_id'], 'access' => 1])->count_all_results('tab_access') > 0);
++        $akun = $ok ? [$row['id_user'], $row['username'], $row['nama'], $row['foto'], (int) $row['role_id'], $row['password']] : null;
++    } else {
++        $akun = null;
++    }
++    $expect = $akun ? hx_b64(hash_hmac('sha256', $payload . '|' . $akun[5], $secret . '|remember', true)) : '';
++    if (!$akun || !hash_equals($expect, $sig)) {
++        hx_remember_clear();
++        return false;
++    }
++    hx_auth_start_session($akun[0], $akun[1], $akun[2], $akun[3], $akun[4]);
++    return true;
++}
+diff --git a/application/helpers/hseo_helper.php b/application/helpers/hseo_helper.php
+index 36d4308..08a82b1 100755
+--- a/application/helpers/hseo_helper.php
++++ b/application/helpers/hseo_helper.php
+@@ -73,7 +73,11 @@ if (!function_exists('harga_training')) {
+ if (!function_exists('img_training')) {
+     function img_training($file)
+     {
+-        return $file ? base_url('uploads/img/training/' . $file) : base_url('assets/hseo/img/placeholder.svg');
++        $path = $file ? FCPATH . 'uploads/img/training/' . basename($file) : '';
++        if ($path !== '' && is_file($path)) {
++            return base_url('uploads/img/training/' . rawurlencode(basename($file))) . '?v=' . filemtime($path);
++        }
++        return base_url('assets/hseo/img/placeholder.svg');
+     }
+ }
+ 
+@@ -128,7 +132,7 @@ if (!function_exists('hapus_gambar')) {
+ }
+ 
+ if (!function_exists('hx_setting')) {
+-    /** Baca satu nilai pengaturan HSEO (tab_pengaturan_hseo), di-cache per request. */
++    /** Baca satu nilai pengaturan situs (tab_pengaturan_hseo), di-cache per request. */
+     function hx_setting($key, $default = '')
+     {
+         static $all = null;
+@@ -202,6 +206,130 @@ if (!function_exists('wa_pics')) {
+     }
+ }
+ 
++if (!function_exists('reg_status_map')) {
++    /** Satu-satunya sumber label & warna status pendaftaran: status => [label, kelas badge peserta, kelas badge admin]. */
++    function reg_status_map()
++    {
++        return [
++            'baru' => ['Menunggu Pembayaran', 'warn', 'badge-soft-warning'],
++            'dikonfirmasi' => ['Dikonfirmasi', 'warn', 'badge-soft-info'],
++            'lunas' => ['Pembayaran Terkonfirmasi', 'ok', 'badge-soft-success'],
++            'kedaluwarsa' => ['Kedaluwarsa', 'bad', 'badge-soft-secondary'],
++            'batal' => ['Dibatalkan', 'bad', 'badge-soft-danger'],
++        ];
++    }
++}
++
++if (!function_exists('reg_status_label')) {
++    function reg_status_label($status)
++    {
++        $m = reg_status_map();
++        return isset($m[$status]) ? $m[$status][0] : ucfirst((string) $status);
++    }
++}
++
++if (!function_exists('reg_status_efektif')) {
++    /** Status yang benar-benar berlaku: 'baru' yang melewati batas bayar dianggap 'kedaluwarsa' walau update DB belum jalan. */
++    function reg_status_efektif($reg)
++    {
++        if (($reg['status'] ?? '') === 'baru' && !empty($reg['hold_sampai']) && strtotime($reg['hold_sampai']) < time()) {
++            return 'kedaluwarsa';
++        }
++        return $reg['status'] ?? '';
++    }
++}
++
++if (!function_exists('reg_sisa_detik')) {
++    /** Sisa detik sampai batas bayar (dihitung server), 0 bila tidak ada/lewat. */
++    function reg_sisa_detik($reg)
++    {
++        return empty($reg['hold_sampai']) ? 0 : max(0, strtotime($reg['hold_sampai']) - time());
++    }
++}
++
++if (!function_exists('tgl_waktu_wib')) {
++    function tgl_waktu_wib($dt)
++    {
++        return $dt ? tgl_pendek($dt) . ' ' . date('H:i', strtotime($dt)) . ' WIB' : '-';
++    }
++}
++
++if (!function_exists('reg_secret')) {
++    function reg_secret()
++    {
++        $s = (string) getenv('HSEO_RESET_SECRET');
++        if ($s === '') {
++            $ci = get_instance();
++            $ci->config->load('hseo_secret', true, true);
++            $s = (string) $ci->config->item('reset_secret', 'hseo_secret');
++        }
++        return strlen($s) >= 32 ? $s : '';
++    }
++}
++
++if (!function_exists('reg_token')) {
++    /** Token HMAC untuk halaman status pendaftaran (tanpa login). Kosong bila secret belum diatur. */
++    function reg_token($kode)
++    {
++        $s = reg_secret();
++        return $s === '' ? '' : substr(hash_hmac('sha256', 'reg-status|' . $kode, $s), 0, 32);
++    }
++}
++
++if (!function_exists('reg_token_valid')) {
++    function reg_token_valid($kode, $token)
++    {
++        $t = reg_token($kode);
++        return $t !== '' && is_string($token) && hash_equals($t, $token);
++    }
++}
++
++if (!function_exists('reg_url_status')) {
++    function reg_url_status($kode)
++    {
++        return base_url('daftar/sukses/' . rawurlencode($kode)) . '?t=' . reg_token($kode);
++    }
++}
++
++if (!function_exists('wa_pesan_pendaftaran')) {
++    /** Pesan WhatsApp prefill setelah pendaftaran (tidak dikirim otomatis). */
++    function wa_pesan_pendaftaran($reg)
++    {
++        $batch = !empty($reg['tgl_mulai'])
++            ? trim(($reg['kode_batch'] ? $reg['kode_batch'] . ' - ' : '') . rentang_tgl($reg['tgl_mulai'], $reg['tgl_selesai']) . ($reg['lokasi'] ? ', ' . $reg['lokasi'] : ''))
++            : 'Belum ditentukan';
++        return "Halo Admin Cakra Training Center, saya sudah mendaftar pelatihan.\n"
++            . "Nama: {$reg['nama']}\nKode registrasi: {$reg['kode_reg']}\nPelatihan: {$reg['judul_training']}\nBatch: {$batch}\n"
++            . 'Jumlah peserta: ' . (int) $reg['jumlah_peserta'] . " orang\n"
++            . 'Metode pembayaran: ' . ($reg['metode_bayar'] === 'qris' ? 'QRIS' : 'Konfirmasi via WhatsApp') . "\n"
++            . 'Batas pembayaran: ' . tgl_waktu_wib($reg['hold_sampai']) . "\n"
++            . 'Mohon informasi pembayaran. Terima kasih.';
++    }
++}
++
++if (!function_exists('wa_pesan_kedaluwarsa')) {
++    function wa_pesan_kedaluwarsa($reg)
++    {
++        return "Halo Admin Cakra Training Center, pendaftaran saya dengan kode {$reg['kode_reg']} ({$reg['judul_training']}) atas nama {$reg['nama']} sudah kedaluwarsa karena melewati batas pembayaran 1x24 jam. Mohon bantuan untuk tindak lanjutnya. Terima kasih.";
++    }
++}
++
++if (!function_exists('hx_countdown_script')) {
++    /** Skrip hitung mundur untuk elemen [data-hx-countdown=detik]; dicetak sekali per halaman. */
++    function hx_countdown_script()
++    {
++        static $done = false;
++        if ($done) {
++            return '';
++        }
++        $done = true;
++        return '<script>(function(){var els=document.querySelectorAll("[data-hx-countdown]");if(!els.length)return;var t0=Date.now();var p=function(n){return n<10?"0"+n:n};'
++            . 'var tick=function(){var any=false;els.forEach(function(el){var s=Math.max(0,parseInt(el.getAttribute("data-hx-countdown"),10)-Math.floor((Date.now()-t0)/1000));'
++            . 'if(s>0){any=true;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);el.textContent=(d?d+" hari ":"")+p(h)+":"+p(m)+":"+p(s%60);}else{el.textContent="Waktu pembayaran habis";}});'
++            . 'if(any){setTimeout(tick,1000);}else{setTimeout(function(){location.reload();},2000);}};tick();})();</script>';
++    }
++}
++
+ if (!function_exists('kuota_batch')) {
+     /** Kuota efektif batch: nilai kuota batch atau default (maks. 45 slot). */
+     function kuota_batch($jadwal)
+@@ -238,7 +366,7 @@ if (!function_exists('kirim_email_akun')) {
+         $ci = get_instance();
+         $ci->load->library('email');
+         $web = $ci->db->get('tab_konfig')->row_array();
+-        $nama = $web['nama_web'] ?? 'HSEO';
++        $nama = $web['nama_web'] ?? 'Cakra Training Center';
+         $from = $web['email_web'] ?? 'no-reply@localhost';
+         $url = base_url('akun/masuk');
+         $pw = $passwordPlain !== null
+@@ -305,7 +433,7 @@ if (!function_exists('waktu_baca')) {
+ }
+ 
+ if (!function_exists('hx_favicon')) {
+-    /** Tag favicon HSEO (satu sumber untuk situs, admin, dan auth). */
++    /** Tag favicon Cakra Training Center (satu sumber untuk situs, admin, dan auth). */
+     function hx_favicon()
+     {
+         $b = base_url('assets/hseo/favicon/');
+diff --git a/application/models/Auth_model.php b/application/models/Auth_model.php
+index 1f453b6..6374f29 100755
+--- a/application/models/Auth_model.php
++++ b/application/models/Auth_model.php
+@@ -36,9 +36,8 @@ class Auth_model extends CI_Model
+ 
+     /**
+      * Cari akun untuk reset password.
+-     * - tab_admin  : username / email, hanya is_active = 1
+      * - tab_user   : username / NIK (email hanya bila kolom `email` sudah ada, lihat database/2026_11_27_tab_user_email.sql)
+-     * @return array|null ['tipe' => 'admin'|'user', 'id', 'nama', 'username', 'email', 'password']
++     * @return array|null ['tipe' => 'user', 'id', 'nama', 'username', 'email', 'password']
+      */
+     public function cariAkunReset($identitas)
+     {
+@@ -46,11 +45,6 @@ class Auth_model extends CI_Model
+         if ($identitas === '') {
+             return null;
+         }
+-        $a = $this->db->group_start()->where('username', $identitas)->or_where('email', $identitas)->group_end()
+-            ->where('is_active', 1)->get('tab_admin')->row_array();
+-        if ($a) {
+-            return ['tipe' => 'admin', 'id' => (int) $a['id_admin'], 'nama' => $a['nama'], 'username' => $a['username'], 'email' => $a['email'], 'password' => $a['password']];
+-        }
+         $adaEmail = $this->db->field_exists('email', 'tab_user');
+         $this->db->group_start()->where('username', $identitas)->or_where('nik', $identitas);
+         if ($adaEmail) {
+@@ -66,10 +60,6 @@ class Auth_model extends CI_Model
+     /** Ambil akun berdasarkan tipe + id (untuk verifikasi token reset). */
+     public function akunById($tipe, $id)
+     {
+-        if ($tipe === 'admin') {
+-            $a = $this->db->where(['id_admin' => (int) $id, 'is_active' => 1])->get('tab_admin')->row_array();
+-            return $a ? ['tipe' => 'admin', 'id' => (int) $a['id_admin'], 'nama' => $a['nama'], 'username' => $a['username'], 'password' => $a['password']] : null;
+-        }
+         if ($tipe === 'user') {
+             $u = $this->db->where('id_user', (int) $id)->get('tab_user')->row_array();
+             return $u ? ['tipe' => 'user', 'id' => (int) $u['id_user'], 'nama' => $u['nama'], 'username' => $u['username'], 'password' => $u['password']] : null;
+@@ -79,9 +69,6 @@ class Auth_model extends CI_Model
+ 
+     public function simpanPassword($tipe, $id, $hash)
+     {
+-        if ($tipe === 'admin') {
+-            return $this->db->where('id_admin', (int) $id)->update('tab_admin', ['password' => $hash]);
+-        }
+         return $this->db->where('id_user', (int) $id)->update('tab_user', ['password' => $hash]);
+     }
+ }
+diff --git a/application/models/Pendaftaran_model.php b/application/models/Pendaftaran_model.php
+index 21b2b57..f02cba1 100755
+--- a/application/models/Pendaftaran_model.php
++++ b/application/models/Pendaftaran_model.php
+@@ -3,10 +3,21 @@ defined('BASEPATH') OR exit('No direct script access allowed');
+ 
+ class Pendaftaran_model extends CI_Model
+ {
+-    const STATUS = ['baru', 'dikonfirmasi', 'lunas', 'batal'];
++    const STATUS = ['baru', 'dikonfirmasi', 'lunas', 'kedaluwarsa', 'batal'];
++    /** Batas pembayaran sejak pendaftaran berhasil (jam). */
++    const BATAS_BAYAR_JAM = 24;
++
++    /** Status yang tidak menghabiskan kursi / tidak dihitung sebagai pendaftaran aktif. */
++    const STATUS_NONAKTIF = ['batal', 'kedaluwarsa'];
++
++    public static function holdBaru()
++    {
++        return date('Y-m-d H:i:s', time() + self::BATAS_BAYAR_JAM * 3600);
++    }
+ 
+     public function create($data)
+     {
++        $data['hold_sampai'] = self::holdBaru();
+         $data['kode_reg'] = $this->kodeBaru();
+         $this->db->insert('tab_pendaftaran', $data);
+         return $data['kode_reg'];
+@@ -20,14 +31,54 @@ class Pendaftaran_model extends CI_Model
+         return $kode;
+     }
+ 
++    /**
++     * Pendaftaran aktif (baru belum lewat batas / dikonfirmasi / lunas) dengan email sama untuk batch yang sama
++     * (atau pelatihan yang sama bila tanpa batch). Null bila tidak ada.
++     */
++    public function cariDuplikat($email, $idTraining, $idJadwal)
++    {
++        $this->base()->where('LOWER(p.email)', strtolower(trim($email)));
++        if ($idJadwal) {
++            $this->db->where('p.id_jadwal', (int) $idJadwal);
++        } else {
++            $this->db->where('p.id_jadwal IS NULL', null, false)->where('p.id_training', (int) $idTraining);
++        }
++        $row = $this->db->group_start()
++                ->where_in('p.status', ['dikonfirmasi', 'lunas'])
++                ->or_group_start()->where('p.status', 'baru')->group_start()->where('p.hold_sampai IS NULL', null, false)->or_where('p.hold_sampai >=', date('Y-m-d H:i:s'))->group_end()->group_end()
++            ->group_end()
++            ->order_by('p.created_at', 'DESC')->limit(1)->get()->row_array();
++        return $row ?: null;
++    }
++
+     public function getByKode($kode)
+     {
+-        return $this->base()->where('p.kode_reg', $kode)->get()->row_array();
++        return $this->efektif($this->base()->where('p.kode_reg', $kode)->get()->row_array());
+     }
+ 
+     public function getById($id)
+     {
+-        return $this->base()->where('p.id_pendaftaran', (int) $id)->get()->row_array();
++        return $this->efektif($this->base()->where('p.id_pendaftaran', (int) $id)->get()->row_array());
++    }
++
++    /** Terapkan status efektif (baru lewat batas => kedaluwarsa) pada satu baris; null/[] dibiarkan. */
++    private function efektif($row)
++    {
++        if ($row) {
++            $row['status'] = reg_status_efektif($row);
++        }
++        return $row;
++    }
++
++    private function efektifSemua($rows)
++    {
++        return array_map([$this, 'efektif'], $rows);
++    }
++
++    /** Kondisi SQL: 'baru' yang sudah melewati batas bayar (belum sempat di-update). */
++    private function sqlBaruLewat()
++    {
++        return "(p.status = 'baru' AND p.hold_sampai IS NOT NULL AND p.hold_sampai < " . $this->db->escape(date('Y-m-d H:i:s')) . ')';
+     }
+ 
+     private function base()
+@@ -42,7 +93,11 @@ class Pendaftaran_model extends CI_Model
+     public function search($status = '', $idTraining = 0, $q = '', $idJadwal = 0)
+     {
+         $this->base();
+-        if (in_array($status, self::STATUS, true)) {
++        if ($status === 'baru') {
++            $this->db->where('p.status', 'baru')->where('NOT ' . $this->sqlBaruLewat(), null, false);
++        } elseif ($status === 'kedaluwarsa') {
++            $this->db->group_start()->where('p.status', 'kedaluwarsa')->or_where($this->sqlBaruLewat(), null, false)->group_end();
++        } elseif (in_array($status, self::STATUS, true)) {
+             $this->db->where('p.status', $status);
+         }
+         if ($idTraining) {
+@@ -54,7 +109,7 @@ class Pendaftaran_model extends CI_Model
+         if ($q !== '') {
+             $this->db->group_start()->like('p.nama', $q)->or_like('p.email', $q)->or_like('p.perusahaan', $q)->or_like('p.kode_reg', $q)->group_end();
+         }
+-        return $this->db->order_by('p.created_at', 'DESC')->get()->result_array();
++        return $this->efektifSemua($this->db->order_by('p.created_at', 'DESC')->get()->result_array());
+     }
+ 
+     public function updateStatus($id, $status, $catatan = null)
+@@ -62,7 +117,12 @@ class Pendaftaran_model extends CI_Model
+         if (!in_array($status, self::STATUS, true)) {
+             return false;
+         }
+-        $this->db->where('id_pendaftaran', (int) $id)->update('tab_pendaftaran', ['status' => $status, 'catatan_admin' => $catatan]);
++        $upd = ['status' => $status, 'catatan_admin' => $catatan];
++        if ($status === 'baru') {
++            // aktivasi ulang manual oleh admin: beri batas bayar baru agar tidak langsung kedaluwarsa lagi
++            $upd['hold_sampai'] = self::holdBaru();
++        }
++        $this->db->where('id_pendaftaran', (int) $id)->update('tab_pendaftaran', $upd);
+         return true;
+     }
+ 
+@@ -73,24 +133,35 @@ class Pendaftaran_model extends CI_Model
+ 
+     public function countByStatus()
+     {
++        $this->expireHold();
+         $out = array_fill_keys(self::STATUS, 0);
+         foreach ($this->db->select('status, COUNT(*) AS n')->group_by('status')->get('tab_pendaftaran')->result_array() as $r) {
+-            $out[$r['status']] = (int) $r['n'];
++            if (isset($out[$r['status']])) {
++                $out[$r['status']] = (int) $r['n'];
++            }
+         }
+         return $out;
+     }
+ 
+     public function latest($limit = 6)
+     {
+-        return $this->base()->order_by('p.created_at', 'DESC')->limit($limit)->get()->result_array();
++        $this->expireHold();
++        return $this->efektifSemua($this->base()->order_by('p.created_at', 'DESC')->limit($limit)->get()->result_array());
+     }
+ 
+-    /** Lepas slot yang tidak dibayar sampai batas hold (status baru + hold lewat). */
++    /**
++     * Tandai 'kedaluwarsa' pendaftaran 'baru' yang melewati batas bayar (kursi dilepas). Tidak pernah mengaktifkan ulang.
++     * Aman dipanggil sebelum migrasi enum dijalankan: error DB ditelan, tampilan tetap benar lewat reg_status_efektif().
++     */
+     public function expireHold()
+     {
++        $debug = $this->db->db_debug;
++        $this->db->db_debug = false;
+         $this->db->where('status', 'baru')->where('hold_sampai IS NOT NULL', null, false)->where('hold_sampai <', date('Y-m-d H:i:s'))
+-            ->update('tab_pendaftaran', ['status' => 'batal', 'catatan_admin' => 'Dibatalkan otomatis: melewati batas pembayaran.']);
+-        return $this->db->affected_rows();
++            ->update('tab_pendaftaran', ['status' => 'kedaluwarsa', 'catatan_admin' => 'Kedaluwarsa otomatis: melewati batas pembayaran 1x24 jam.']);
++        $n = $this->db->affected_rows();
++        $this->db->db_debug = $debug;
++        return max(0, $n);
+     }
+ 
+     /**
+@@ -138,13 +209,27 @@ class Pendaftaran_model extends CI_Model
+         if ($hanyaLunas) {
+             $this->db->where('p.status', 'lunas');
+         } else {
+-            $this->db->where('p.status <>', 'batal');
++            $this->db->where_not_in('p.status', self::STATUS_NONAKTIF);
+         }
+         return $this->db->order_by('p.nama')->get()->result_array();
+     }
+ 
+     public function riwayatPeserta($idPeserta)
+     {
+-        return $this->base()->where('p.id_peserta', (int) $idPeserta)->order_by('p.created_at', 'DESC')->get()->result_array();
++        return $this->efektifSemua($this->base()->where('p.id_peserta', (int) $idPeserta)->order_by('p.created_at', 'DESC')->get()->result_array());
++    }
++
++    /**
++     * Riwayat portal: pendaftaran milik akun + pendaftaran lain dengan email sama yang belum lunas (read-only, mis. menunggu/kedaluwarsa).
++     */
++    public function riwayatAkun($peserta)
++    {
++        $this->expireHold();
++        $rows = $this->base()
++            ->group_start()->where('p.id_peserta', (int) $peserta['id_peserta'])
++                ->or_group_start()->where('LOWER(p.email)', strtolower(trim($peserta['email'])))->where('p.status <>', 'lunas')->group_end()
++            ->group_end()
++            ->order_by('p.created_at', 'DESC')->get()->result_array();
++        return $this->efektifSemua($rows);
+     }
+ }
+diff --git a/application/models/Setting_model.php b/application/models/Setting_model.php
+index cdfcb97..47c2cb4 100755
+--- a/application/models/Setting_model.php
++++ b/application/models/Setting_model.php
+@@ -1,46 +1,47 @@
+-<?php
+-defined('BASEPATH') OR exit('No direct script access allowed');
+-
+-class Setting_model extends CI_Model
+-{
+-    public function getSetting()
+-    {
+-        $query = $this->db->get_where('tab_konfig', ['id_konfig' => 1]);
+-        return $query->first_row('array');
+-    }
+-
+-    public function Update($data)
+-    {
+-        $this->db->where('id_konfig', 1);
+-        $this->db->update('tab_konfig', $data);
+-    }
+-
+-    public function getAdmin($id_admin)
+-    {
+-        return $this->db->get_where('tab_admin', ['id_admin' => $id_admin])->row_array();
+-    }
+-
+-    public function getMetaData($pageName)
+-    {
+-        $tableName = "tab_" . strtolower($pageName) . "_page";
+-        $query = $this->db->get($tableName);
+-        return $query->row();
+-    }
+-
+-    public function getMetaDetail($pageName)
+-    {
+-        $tableName = "tab_" . strtolower($pageName) . "_detail";
+-        $query = $this->db->get($tableName);
+-        return $query->row();
+-    }
+-
+-    public function CheckGambar($ext)
+-    {
+-        $allowed_ext = ['jpg', 'jpeg', 'png', 'gif', 'JPG', 'JPEG', 'PNG', 'GIF'];
+-        if (in_array($ext, $allowed_ext)) {
+-            return true;
+-        } else {
+-            return false;
+-        }
+-    }
++<?php
++defined('BASEPATH') OR exit('No direct script access allowed');
++
++class Setting_model extends CI_Model
++{
++    public function getSetting()
++    {
++        $query = $this->db->get_where('tab_konfig', ['id_konfig' => 1]);
++        return $query->first_row('array');
++    }
++
++    public function Update($data)
++    {
++        $this->db->where('id_konfig', 1);
++        $this->db->update('tab_konfig', $data);
++    }
++
++    public function getAdmin($id_admin)
++    {
++        // Sesi admin menyimpan id_user (login via tab_user)
++        return $this->db->get_where('tab_user', ['id_user' => (int) $id_admin])->row_array();
++    }
++
++    public function getMetaData($pageName)
++    {
++        $tableName = "tab_" . strtolower($pageName) . "_page";
++        $query = $this->db->get($tableName);
++        return $query->row();
++    }
++
++    public function getMetaDetail($pageName)
++    {
++        $tableName = "tab_" . strtolower($pageName) . "_detail";
++        $query = $this->db->get($tableName);
++        return $query->row();
++    }
++
++    public function CheckGambar($ext)
++    {
++        $allowed_ext = ['jpg', 'jpeg', 'png', 'gif', 'JPG', 'JPEG', 'PNG', 'GIF'];
++        if (in_array($ext, $allowed_ext)) {
++            return true;
++        } else {
++            return false;
++        }
++    }
+ }
+\ No newline at end of file
+diff --git a/application/models/Training_model.php b/application/models/Training_model.php
+index 0cb3618..e7e068b 100755
+--- a/application/models/Training_model.php
++++ b/application/models/Training_model.php
+@@ -75,7 +75,7 @@ class Training_model extends CI_Model
+ 
+     /**
+      * Program unggulan beranda: pelatihan aktif, diurutkan dari jumlah peserta terbanyak (DESC).
+-     * Peserta valid = pendaftaran status <> 'batal' dan bukan 'baru' yang hold-nya kedaluwarsa
++     * Peserta valid = pendaftaran status bukan 'batal'/'kedaluwarsa' dan bukan 'baru' yang hold-nya kedaluwarsa
+      * (sama dengan perhitungan "terisi" di jadwalBase()).
+      * Pelatihan dianggap PENUH bila punya batch mendatang (status <> 'selesai', tgl_mulai >= hari ini)
+      * namun tidak satu pun berstatus 'buka' dengan sisa kursi > 0 (kuota_batch() - terisi).
+@@ -84,7 +84,7 @@ class Training_model extends CI_Model
+      */
+     public function getUnggulanPopuler($limit = 6)
+     {
+-        $peserta = "(SELECT COALESCE(SUM(p.jumlah_peserta),0) FROM tab_pendaftaran p WHERE p.id_training = tab_training.id_training AND p.status <> 'batal' AND NOT (p.status = 'baru' AND p.hold_sampai IS NOT NULL AND p.hold_sampai < NOW())) AS total_peserta";
++        $peserta = "(SELECT COALESCE(SUM(p.jumlah_peserta),0) FROM tab_pendaftaran p WHERE p.id_training = tab_training.id_training AND p.status NOT IN ('batal','kedaluwarsa') AND NOT (p.status = 'baru' AND p.hold_sampai IS NOT NULL AND p.hold_sampai < NOW())) AS total_peserta";
+         $rows = $this->db
+             ->select('tab_training.*, tab_training_kategori.nama_kategori, ' . $peserta, false)
+             ->from('tab_training')
+@@ -131,7 +131,7 @@ class Training_model extends CI_Model
+ 
+     private function jadwalBase()
+     {
+-        $terisi = "(SELECT COALESCE(SUM(p.jumlah_peserta),0) FROM tab_pendaftaran p WHERE p.id_jadwal = tab_training_jadwal.id_jadwal AND p.status <> 'batal' AND NOT (p.status = 'baru' AND p.hold_sampai IS NOT NULL AND p.hold_sampai < NOW())) AS terisi";
++        $terisi = "(SELECT COALESCE(SUM(p.jumlah_peserta),0) FROM tab_pendaftaran p WHERE p.id_jadwal = tab_training_jadwal.id_jadwal AND p.status NOT IN ('batal','kedaluwarsa') AND NOT (p.status = 'baru' AND p.hold_sampai IS NOT NULL AND p.hold_sampai < NOW())) AS terisi";
+         $this->db
+             ->select('tab_training_jadwal.*, ' . $terisi . ', tab_training.judul_training, tab_training.slug_training, tab_training.metode, tab_training.sertifikasi, tab_training.durasi, tab_training.harga_normal, tab_training.harga_earlybird, tab_training.earlybird_sampai, tab_training_kategori.nama_kategori, tab_training_kategori.slug_kategori', false)
+             ->from('tab_training_jadwal')
+diff --git a/application/views/about.php b/application/views/about.php
+index 736fd72..86c5690 100755
+--- a/application/views/about.php
++++ b/application/views/about.php
+@@ -96,14 +96,14 @@ $kebijakan = [
+             <span class="hx-eyebrow">Profil Perusahaan</span>
+             <h2 id="ab-profil" class="ab-lead">Mitra strategis dunia usaha dan industri untuk <em>pelatihan dan pembinaan K3</em> serta pengembangan kompetensi SDM.</h2>
+             <div class="ab-body">
+-                <p>PT Cakra Mitra Sentosa melalui unit layanan <strong>HSEO Cakra Medika</strong> (Health, Safety, Environment &amp; Organizer) bergerak di bidang pelatihan, pembinaan Keselamatan dan Kesehatan Kerja (K3), pengembangan kompetensi sumber daya manusia, serta layanan pendukung kesehatan dan keselamatan kerja.</p>
++                <p>PT Cakra Mitra Sentosa melalui unit layanan <strong>Cakra Training Center</strong> (Health, Safety, Environment &amp; Organizer) bergerak di bidang pelatihan, pembinaan Keselamatan dan Kesehatan Kerja (K3), pengembangan kompetensi sumber daya manusia, serta layanan pendukung kesehatan dan keselamatan kerja.</p>
+                 <p>Sebagai Perusahaan Jasa Keselamatan dan Kesehatan Kerja (PJK3), kami membantu meningkatkan kompetensi tenaga kerja, memperkuat penerapan budaya K3, dan mendukung lingkungan kerja yang aman, sehat, produktif, serta berkelanjutan.</p>
+                 <p>Program pelatihan dan pembinaan kami disusun secara terstruktur, disesuaikan dengan kebutuhan industri, perkembangan standar profesional, dan ketentuan peraturan perundang-undangan yang berlaku.</p>
+             </div>
+         </div>
+         <aside class="rv" aria-label="Ringkasan perusahaan">
+             <div class="ab-facts">
+-                <div class="ab-fact"><small>Badan Usaha</small><b>PT Cakra Mitra Sentosa</b><span>Unit layanan HSEO Cakra Medika</span></div>
++                <div class="ab-fact"><small>Badan Usaha</small><b>PT Cakra Mitra Sentosa</b><span>Unit layanan Cakra Training Center</span></div>
+                 <div class="ab-fact"><small>Status</small><b>Perusahaan Jasa K3 (PJK3)</b><span>Bidang Jasa Pembinaan dan Kesehatan Kerja</span></div>
+                 <div class="ab-fact"><small>Lapangan Usaha</small><b>KBLI 78429</b><span>Pelatihan Kerja Swasta Lainnya</span></div>
+                 <div class="ab-fact">
+@@ -119,7 +119,7 @@ $kebijakan = [
+ <section class="ab-tagline" aria-label="Tagline">
+     <div class="hx-container">
+         <p>Building Competence, <span>Creating Health &amp; Safety</span></p>
+-        <small>HSEO Cakra Medika</small>
++        <small>Cakra Training Center</small>
+     </div>
+ </section>
+ 
+@@ -146,9 +146,9 @@ $kebijakan = [
+ <section class="hx-section dark" aria-labelledby="ab-kebijakan">
+     <div class="hx-container ab-policy">
+         <div class="intro rv">
+-            <span class="hx-eyebrow" style="color:var(--yellow)">Kebijakan HSEO Cakra Medika</span>
++            <span class="hx-eyebrow" style="color:var(--yellow)">Kebijakan Cakra Training Center</span>
+             <h2 id="ab-kebijakan" style="font-size:clamp(1.7rem,3.2vw,2.4rem)">Komitmen kami dalam setiap pelatihan</h2>
+-            <p>Manajemen dan seluruh karyawan PT Cakra Mitra Sentosa melalui HSEO Cakra Medika berkomitmen menjadi perusahaan jasa pelatihan dan pembinaan K3 yang unggul, profesional, dan terpercaya di Indonesia melalui tiga komitmen berikut.</p>
++            <p>Manajemen dan seluruh karyawan PT Cakra Mitra Sentosa melalui Cakra Training Center berkomitmen menjadi perusahaan jasa pelatihan dan pembinaan K3 yang unggul, profesional, dan terpercaya di Indonesia melalui tiga komitmen berikut.</p>
+         </div>
+         <ol>
+             <?php foreach ($kebijakan as $k) : ?>
+@@ -164,7 +164,7 @@ $kebijakan = [
+         <div class="rv">
+             <span class="hx-eyebrow">Legalitas Perusahaan</span>
+             <h2 id="ab-legal" style="font-size:clamp(1.7rem,3.2vw,2.4rem)">Terdaftar dan berizin resmi</h2>
+-            <p style="color:var(--muted)">HSEO Cakra Medika merupakan unit layanan pelatihan dan pembinaan di bawah naungan PT Cakra Mitra Sentosa, dengan dokumen legalitas sebagai berikut.</p>
++            <p style="color:var(--muted)">Cakra Training Center merupakan unit layanan pelatihan dan pembinaan di bawah naungan PT Cakra Mitra Sentosa, dengan dokumen legalitas sebagai berikut.</p>
+             <div class="ab-pjk3">
+                 <div class="hd"><i class="fas fa-award" aria-hidden="true"></i><b>Surat Penunjukan PJK3</b></div>
+                 <dl>
+diff --git a/application/views/admin/template/header.php b/application/views/admin/template/header.php
+index 8caadee..6e7c1b0 100755
+--- a/application/views/admin/template/header.php
++++ b/application/views/admin/template/header.php
+@@ -2,7 +2,7 @@
+ /** Shell admin lama: memakai layout yang sama dengan Setting/* dan admin_v2. */
+ $ci = get_instance();
+ $judul = isset($heading) ? $heading : ucfirst((string) $ci->uri->segment(2));
+-$this->load->view('templates/header', ['title' => $judul . ' | Admin HSEO']);
++$this->load->view('templates/header', ['title' => $judul . ' | Admin Cakra Training Center']);
+ $this->load->view('templates/sidebar');
+ ?>
+         <div class="page-wrapper">
+diff --git a/application/views/admin/templates/header.php b/application/views/admin/templates/header.php
+index 8caadee..6e7c1b0 100755
+--- a/application/views/admin/templates/header.php
++++ b/application/views/admin/templates/header.php
+@@ -2,7 +2,7 @@
+ /** Shell admin lama: memakai layout yang sama dengan Setting/* dan admin_v2. */
+ $ci = get_instance();
+ $judul = isset($heading) ? $heading : ucfirst((string) $ci->uri->segment(2));
+-$this->load->view('templates/header', ['title' => $judul . ' | Admin HSEO']);
++$this->load->view('templates/header', ['title' => $judul . ' | Admin Cakra Training Center']);
+ $this->load->view('templates/sidebar');
+ ?>
+         <div class="page-wrapper">
+diff --git a/application/views/admin_v2/laporan/index.php b/application/views/admin_v2/laporan/index.php
+index 91454fa..c875ac8 100755
+--- a/application/views/admin_v2/laporan/index.php
++++ b/application/views/admin_v2/laporan/index.php
+@@ -4,7 +4,7 @@
+         <div class="col-md-3"><label class="form-label">Sampai</label><input class="form-control" type="date" name="sampai" value="<?= html_escape($sampai) ?>"></div>
+         <div class="col-md-3"><label class="form-label">Status</label>
+             <select class="form-select" name="status"><option value="">Semua</option>
+-                <?php foreach (['baru', 'dikonfirmasi', 'lunas', 'batal'] as $s) : ?><option value="<?= $s ?>" <?= $status === $s ? 'selected' : '' ?>><?= ucfirst($s) ?></option><?php endforeach; ?>
++                <?php foreach (Pendaftaran_model::STATUS as $s) : ?><option value="<?= $s ?>" <?= $status === $s ? 'selected' : '' ?>><?= html_escape(reg_status_label($s)) ?></option><?php endforeach; ?>
+             </select></div>
+         <div class="col-md-3"><button class="btn btn-primary" type="submit">Tampilkan</button></div>
+     </form>
+@@ -13,16 +13,17 @@
+     <div class="card-header border-bottom"><h5 class="card-title mb-0">Rekap pendaftaran per pelatihan</h5></div>
+     <div class="card-body">
+         <table id="general" class="table nowrap dt-responsive align-middle table-hover" style="width:100%">
+-            <thead><tr><th>Pelatihan</th><th class="text-end">Pendaftaran</th><th class="text-end">Peserta</th><th class="text-end">Lunas</th><th class="text-end">Batal</th></tr></thead>
++            <thead><tr><th>Pelatihan</th><th class="text-end">Pendaftaran</th><th class="text-end">Peserta</th><th class="text-end">Lunas</th><th class="text-end">Kedaluwarsa</th><th class="text-end">Dibatalkan</th></tr></thead>
+             <tbody>
+                 <?php foreach ($rows as $r) : ?>
+-                    <tr><td><?= html_escape($r['judul_training'] ?: '(dihapus)') ?></td><td class="text-end"><?= (int) $r['jml_daftar'] ?></td><td class="text-end"><?= (int) $r['jml_peserta'] ?></td><td class="text-end"><?= (int) $r['jml_lunas'] ?></td><td class="text-end"><?= (int) $r['jml_batal'] ?></td></tr>
++                    <tr><td><?= html_escape($r['judul_training'] ?: '(dihapus)') ?></td><td class="text-end"><?= (int) $r['jml_daftar'] ?></td><td class="text-end"><?= (int) $r['jml_peserta'] ?></td><td class="text-end"><?= (int) $r['jml_lunas'] ?></td><td class="text-end"><?= (int) $r['jml_kedaluwarsa'] ?></td><td class="text-end"><?= (int) $r['jml_batal'] ?></td></tr>
+                 <?php endforeach; ?>
+             </tbody>
+             <tfoot><tr class="fw-bold"><td>Total</td>
+                 <td class="text-end"><?= array_sum(array_column($rows, 'jml_daftar')) ?></td>
+                 <td class="text-end"><?= array_sum(array_column($rows, 'jml_peserta')) ?></td>
+                 <td class="text-end"><?= array_sum(array_column($rows, 'jml_lunas')) ?></td>
++                <td class="text-end"><?= array_sum(array_column($rows, 'jml_kedaluwarsa')) ?></td>
+                 <td class="text-end"><?= array_sum(array_column($rows, 'jml_batal')) ?></td></tr></tfoot>
+         </table>
+     </div>
+diff --git a/application/views/admin_v2/layout/header.php b/application/views/admin_v2/layout/header.php
+index 2e0a97f..2d54d20 100755
+--- a/application/views/admin_v2/layout/header.php
++++ b/application/views/admin_v2/layout/header.php
+@@ -1,6 +1,6 @@
+ <?php
+ /** Layout admin_v2: memakai shell yang sama dengan Setting/* (templates/*). */
+-$shell = ['title' => $page_title . ' | Admin HSEO'];
++$shell = ['title' => $page_title . ' | Admin Cakra Training Center'];
+ $this->load->view('templates/header', $shell);
+ $this->load->view('templates/sidebar');
+ ?>
+diff --git a/application/views/admin_v2/pendaftar/detail.php b/application/views/admin_v2/pendaftar/detail.php
+index 352c456..ea296a2 100755
+--- a/application/views/admin_v2/pendaftar/detail.php
++++ b/application/views/admin_v2/pendaftar/detail.php
+@@ -1,7 +1,7 @@
+ <?php if ($ak = $this->session->flashdata('akun_baru')) : ?>
+ <div class="alert alert-warning"><b>Akun baru dibuat (ditampilkan sekali):</b> email <code><?= html_escape($ak['email']) ?></code> · password sementara <code><?= html_escape($ak['password']) ?></code>.
+     <?= $ak['sent'] ? '' : 'Email gagal terkirim — kirim manual lewat WhatsApp.' ?>
+-    <a class="btn btn-sm btn-success ms-2" target="_blank" rel="noopener" href="<?= wa_link($ak['telp'], "Pembayaran Anda sudah lunas. Login portal peserta HSEO: " . base_url('akun/masuk') . "\nEmail: " . $ak['email'] . "\nPassword sementara: " . $ak['password']) ?>">Kirim via WhatsApp</a></div>
++    <a class="btn btn-sm btn-success ms-2" target="_blank" rel="noopener" href="<?= wa_link($ak['telp'], "Pembayaran Anda sudah lunas. Login portal peserta Cakra Training Center: " . base_url('akun/masuk') . "\nEmail: " . $ak['email'] . "\nPassword sementara: " . $ak['password']) ?>">Kirim via WhatsApp</a></div>
+ <?php endif; ?>
+ <div class="row">
+     <div class="col-12 col-lg-7">
+@@ -32,7 +32,7 @@
+         <form class="card" method="post" action="<?= base_url('Admin/Pendaftar/status/' . $r['id_pendaftaran']) ?>">
+             <div class="card-header border-bottom"><h5 class="card-title mb-0">Ubah Status</h5></div>
+             <div class="card-body"><div class="row g-3">
+-                <?= f_select('status', 'Status', ['baru' => 'Baru', 'dikonfirmasi' => 'Dikonfirmasi', 'lunas' => 'Lunas', 'batal' => 'Batal'], $r) ?>
++                <?= f_select('status', 'Status', array_combine(Pendaftaran_model::STATUS, array_map('reg_status_label', Pendaftaran_model::STATUS)), $r) ?>
+                 <?= f_input('catatan_admin', 'Catatan internal', $r) ?>
+             </div></div>
+             <div class="card-footer d-flex gap-2 flex-wrap">
+diff --git a/application/views/admin_v2/pendaftar/index.php b/application/views/admin_v2/pendaftar/index.php
+index 051e437..7aba211 100755
+--- a/application/views/admin_v2/pendaftar/index.php
++++ b/application/views/admin_v2/pendaftar/index.php
+@@ -8,7 +8,7 @@
+             </div>
+             <div class="col-md-3">
+                 <select class="form-select" name="status" onchange="this.form.submit()"><option value="">Semua status</option>
+-                    <?php foreach ($count as $s => $n) : ?><option value="<?= $s ?>" <?= $status === $s ? 'selected' : '' ?>><?= ucfirst($s) ?> (<?= $n ?>)</option><?php endforeach; ?>
++                    <?php foreach ($count as $s => $n) : ?><option value="<?= $s ?>" <?= $status === $s ? 'selected' : '' ?>><?= html_escape(reg_status_label($s)) ?> (<?= $n ?>)</option><?php endforeach; ?>
+                 </select>
+             </div>
+             <div class="col-md-4 col-lg-3">
+diff --git a/application/views/akun/dashboard.php b/application/views/akun/dashboard.php
+index e809acc..1ae746f 100644
+--- a/application/views/akun/dashboard.php
++++ b/application/views/akun/dashboard.php
+@@ -1,6 +1,4 @@
+ <?php
+-$badge = ['lunas' => 'ok', 'baru' => 'warn', 'dikonfirmasi' => 'warn', 'batal' => 'bad'];
+-$label = ['lunas' => 'Lunas', 'baru' => 'Menunggu pembayaran', 'dikonfirmasi' => 'Dikonfirmasi', 'batal' => 'Batal'];
+ $lunas = array_values(array_filter($riwayat, function ($r) { return $r['status'] === 'lunas'; }));
+ ?>
+ <?php if ($this->session->flashdata('success')) : ?><div data-flash="<?= html_escape($this->session->flashdata('success')) ?>"></div><div class="hx-container" style="padding-top:20px"><div class="hx-alert"><?= html_escape($this->session->flashdata('success')) ?></div></div><?php endif; ?>
+@@ -12,19 +10,23 @@ $lunas = array_values(array_filter($riwayat, function ($r) { return $r['status']
+             <h3>Halo, <?= html_escape($me['nama']) ?></h3>
+             <h4 style="margin-top:20px">Riwayat pelatihan</h4>
+             <?php if (!$riwayat) : ?><p style="color:var(--muted)">Belum ada pendaftaran.</p><?php else : ?>
+-            <div style="overflow-x:auto"><table class="hx-table"><thead><tr><th>Kode</th><th>Pelatihan</th><th>Batch</th><th>Status</th><th>Grup WA</th></tr></thead><tbody>
+-                <?php foreach ($riwayat as $r) : ?><tr>
++            <div style="overflow-x:auto"><table class="hx-table"><thead><tr><th>Kode</th><th>Pelatihan</th><th>Batch</th><th>Status</th><th>Batas pembayaran</th><th>Grup WA</th></tr></thead><tbody>
++                <?php foreach ($riwayat as $r) : $st = $r['status']; $sisa = $st === 'baru' ? reg_sisa_detik($r) : 0; ?><tr>
+                     <td><?= html_escape($r['kode_reg']) ?></td><td><?= html_escape($r['judul_training']) ?></td>
+-                    <td><?= $r['tgl_mulai'] ? rentang_tgl($r['tgl_mulai'], $r['tgl_selesai']) : '-' ?></td>
+-                    <td><span class="hx-tag <?= $badge[$r['status']] ?? '' ?>"><?= $label[$r['status']] ?? $r['status'] ?></span></td>
+-                    <td><?php if (!empty($grup[$r['id_pendaftaran']])) : ?><a class="hx-btn primary sm" target="_blank" rel="noopener" href="<?= html_escape($grup[$r['id_pendaftaran']]) ?>"><i class="fab fa-whatsapp"></i> Gabung</a><?php else : ?>-<?php endif; ?></td>
++                    <td><?= $r['tgl_mulai'] ? html_escape(($r['kode_batch'] ? $r['kode_batch'] . ' · ' : '') . rentang_tgl($r['tgl_mulai'], $r['tgl_selesai'])) : '-' ?></td>
++                    <td><span class="hx-tag <?= reg_status_map()[$st][1] ?? '' ?>"><?= html_escape(reg_status_label($st)) ?></span></td>
++                    <td><?php if ($st === 'baru' && $r['hold_sampai']) : ?><?= tgl_waktu_wib($r['hold_sampai']) ?><?php if ($sisa > 0) : ?><br><small>Sisa <b data-hx-countdown="<?= (int) $sisa ?>">--:--:--</b></small><?php endif; ?>
++                        <?php elseif ($st === 'kedaluwarsa') : ?><small style="color:var(--muted)">Pendaftaran kedaluwarsa.</small><br>
++                            <?php foreach (wa_pics() as $p) : ?><a class="hx-btn primary sm" target="_blank" rel="noopener" href="<?= wa_link($p['nomor'], wa_pesan_kedaluwarsa($r)) ?>"><i class="fab fa-whatsapp"></i> Hubungi Admin</a> <?php endforeach; ?>
++                        <?php else : ?>-<?php endif; ?></td>
++                    <td><?php if ($st === 'lunas' && !empty($grup[$r['id_pendaftaran']])) : ?><a class="hx-btn primary sm" target="_blank" rel="noopener" href="<?= html_escape($grup[$r['id_pendaftaran']]) ?>"><i class="fab fa-whatsapp"></i> Gabung</a><?php else : ?>-<?php endif; ?></td>
+                 </tr><?php endforeach; ?></tbody></table></div>
+             <?php endif; ?>
+         </div>
+ 
+         <div class="hx-panel" id="berkas" style="margin-bottom:24px">
+             <h3>Berkas persyaratan</h3>
+-            <p style="color:var(--muted)">Unggah KTP, ijazah, pas foto, dan berkas lain yang diminta. Format JPG/PNG/PDF, maks. 3 MB. Berkas hanya dapat dilihat oleh Anda dan admin HSEO.</p>
++            <p style="color:var(--muted)">Unggah KTP, ijazah, pas foto, dan berkas lain yang diminta. Format JPG/PNG/PDF, maks. 3 MB. Berkas hanya dapat dilihat oleh Anda dan admin Cakra Training Center.</p>
+             <form method="post" enctype="multipart/form-data" action="<?= base_url('akun/upload') ?>" class="hx-row" style="align-items:end;margin-bottom:20px">
+                 <input type="hidden" name="_t" value="<?= html_escape($csrf) ?>">
+                 <div class="hx-field"><label>Jenis berkas</label><select class="hx-select" name="jenis" required><?php foreach ($jenis as $k => $l) : ?><option value="<?= $k ?>"><?= $l ?></option><?php endforeach; ?></select></div>
+@@ -50,3 +52,4 @@ $lunas = array_values(array_filter($riwayat, function ($r) { return $r['status']
+         </div>
+     </div>
+ </section>
++<?= hx_countdown_script() ?>
+diff --git a/application/views/auth/forgot.php b/application/views/auth/forgot.php
+index 360b9a0..9c3ad3e 100755
+--- a/application/views/auth/forgot.php
++++ b/application/views/auth/forgot.php
+@@ -4,7 +4,7 @@ $konfig = [];
+ $CI->load->model('Setting_model');
+ $s = $CI->Setting_model->getSetting();
+ $konfig = is_array($s) ? $s : [];
+-$nama  = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'HSEO';
++$nama  = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'Cakra Training Center';
+ $logo  = (!empty($konfig['logo']) && is_file(FCPATH . 'uploads/img/' . $konfig['logo'])) ? base_url('uploads/img/' . $konfig['logo']) : '';
+ $icon  = (!empty($konfig['icon']) && is_file(FCPATH . 'uploads/img/' . $konfig['icon'])) ? base_url('uploads/img/' . $konfig['icon']) : '';
+ $flash = $this->session->flashdata('flash');
+@@ -27,56 +27,48 @@ $verr  = validation_errors('<span>', '</span>');
+     <link rel="stylesheet" href="<?= base_url('assets/libs/sweetalert2/sweetalert2.min.css') ?>">
+     <link rel="stylesheet" href="<?= base_url('assets/hseo/css/hseo.css') ?>?v=5">
+     <?= hx_theme_css() ?>
+-    <link rel="stylesheet" href="<?= base_url('assets/hseo/css/login.css') ?>?v=4">
++    <link rel="stylesheet" href="<?= base_url('assets/hseo/css/login.css') ?>?v=6">
+ </head>
+-<body class="lg-body">
++<body class="lg-body lg-v2">
+ <?php if ($flash) : ?><div id="lg-flash" hidden data-type="success" data-msg="<?= html_escape($flash) ?>"></div><?php endif; ?>
+ <?php if ($error) : ?><div id="lg-error" hidden data-type="error" data-msg="<?= html_escape($error) ?>"></div><?php endif; ?>
+ 
+ <main class="lg-shell">
+-    <aside class="lg-brand" aria-label="Tentang <?= html_escape($nama) ?>">
+-        <svg class="lg-swoosh" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+-            <defs>
+-                <linearGradient id="lg-g" x1="0" y1="1" x2="1" y2="0">
+-                    <stop offset="0" stop-color="#1fb5a8" stop-opacity="0"/>
+-                    <stop offset=".55" stop-color="#1fb5a8" stop-opacity=".55"/>
+-                    <stop offset="1" stop-color="#5fe0d0" stop-opacity=".9"/>
+-                </linearGradient>
+-            </defs>
+-            <path class="lg-sw-fill" d="M-40 760C170 520 420 700 640 430C760 285 850 190 960 40C905 330 780 520 600 650C380 810 130 700 -40 900Z" fill="url(#lg-g)" opacity=".38"/>
+-            <path class="lg-sw-line" pathLength="1" d="M-40 760C170 520 420 700 640 430C760 285 850 190 960 40" fill="none" stroke="#5fe0d0" stroke-width="2.5" stroke-linecap="round"/>
+-            <path class="lg-sw-line l2" pathLength="1" d="M-40 810C190 590 430 760 660 490C780 350 870 250 960 120" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.25"/>
+-            <path class="lg-sw-line l3" pathLength="1" d="M-40 860C200 660 440 810 680 550C800 420 880 320 960 200" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.25"/>
+-            <g stroke="#fff" stroke-opacity=".35" stroke-width="1.5" fill="none">
+-                <path d="M60 840v-28h28"/>
+-                <path d="M820 780h16M828 772v16"/>
+-            </g>
+-        </svg>
+-        <div class="lg-brand-top lg-rise">
+-            <?php if ($logo) : ?><img class="lg-logo" src="<?= $logo ?>" alt="<?= html_escape($nama) ?>">
+-            <?php else : ?><span class="lg-wordmark"><i class="fas fa-shield-alt" aria-hidden="true"></i> <?= html_escape($nama) ?></span><?php endif; ?>
+-            <span class="lg-tag">Panel Administrasi</span>
++  <div class="v2-frame lg-rise">
++    <aside class="v2-brand" aria-label="Tentang <?= html_escape($nama) ?>">
++        <div class="v2-brand-top">
++            <?php if ($logo) : ?><img class="v2-logo" src="<?= $logo ?>" alt="<?= html_escape($nama) ?>">
++            <?php else : ?><span class="v2-wordmark"><i class="fas fa-shield-alt" aria-hidden="true"></i> <?= html_escape($nama) ?></span><?php endif; ?>
++            <span class="v2-tag">Panel Administrasi</span>
+         </div>
+-        <div class="lg-brand-body">
+-            <p class="lg-eyebrow lg-rise"><span class="lg-hazard" aria-hidden="true"></span>Keselamatan &amp; Kesehatan Kerja</p>
+-            <h1 class="lg-rise"><span>Akses aman,</span> kembali dalam hitungan menit.</h1>
+-            <p class="lg-lead lg-rise">Kami kirimkan tautan aman ke email akun Anda untuk membuat password baru.</p>
+-            <ol class="lg-index lg-rise" aria-label="Langkah reset password">
+-                <li><b>01</b> Isi username / email</li>
+-                <li><b>02</b> Buka email Anda</li>
+-                <li><b>03</b> Klik tautan reset</li>
+-                <li><b>04</b> Buat password baru</li>
++        <div class="v2-brand-body">
++            <p class="v2-eyebrow">Pemulihan Akun</p>
++            <h1>Akses aman,<br>kembali dalam <em>menit.</em></h1>
++            <p class="v2-lead">Kami kirimkan tautan aman ke email akun Anda untuk membuat password baru.</p>
++            <ol class="v2-steps" aria-label="Langkah reset password">
++                <li><b>1</b> Isi username, email, atau NIK</li>
++                <li><b>2</b> Buka email dari kami</li>
++                <li><b>3</b> Klik tautan reset (30 menit)</li>
++                <li><b>4</b> Buat password baru</li>
+             </ol>
+         </div>
+-        <p class="lg-brand-foot">&copy; <?= date('Y') ?> <?= html_escape($nama) ?></p>
++        <div class="v2-brand-foot" style="margin-top:auto"><span>Pelatihan K3, dikelola dengan presisi.</span><span aria-hidden="true">K3 / CTC</span></div>
+     </aside>
+ 
+-    <section class="lg-panel">
+-        <div class="lg-card lg-rise">
+-            <a class="lg-back" href="<?= base_url('Auth') ?>"><i class="fas fa-arrow-left" aria-hidden="true"></i> Kembali ke login</a>
+-            <p class="lg-kicker"><i class="fas fa-key" aria-hidden="true"></i> Pemulihan akun</p>
++    <section class="v2-panel">
++        <div class="v2-top">
++            <span>Reset Password</span>
++            <a href="<?= base_url('Auth') ?>"><i class="fas fa-arrow-left" aria-hidden="true"></i> Kembali ke login</a>
++        </div>
++        <div class="v2-form">
++            <div class="v2-mlogo">
++                <?php if ($logo) : ?><img src="<?= $logo ?>" alt="<?= html_escape($nama) ?>">
++                <?php else : ?><span><i class="fas fa-shield-alt" aria-hidden="true"></i> <?= html_escape($nama) ?></span><?php endif; ?>
++            </div>
++            <div class="v2-icon" aria-hidden="true"><i class="fas fa-key"></i></div>
++            <p class="v2-kicker">Pemulihan akun</p>
+             <h2>Lupa password?</h2>
+-            <p class="lg-sub">Masukkan username, email, atau NIK akun Anda. Jika terdaftar, kami kirim tautan reset ke email akun.</p>
++            <p class="v2-sub">Masukkan username, email, atau NIK akun Anda. Jika terdaftar, kami kirim tautan reset ke email akun.</p>
+ 
+             <?php if (empty($aktif)) : ?>
+             <div class="lg-alert" role="alert"><i class="fas fa-exclamation-circle" aria-hidden="true"></i><div><span>Fitur reset password belum dikonfigurasi. Hubungi administrator.</span></div></div>
+@@ -96,13 +88,16 @@ $verr  = validation_errors('<span>', '</span>');
+                 <p class="lg-note" id="identitas-hint"><i class="fas fa-info-circle" aria-hidden="true"></i> Tautan berlaku 30 menit dan hanya bisa dipakai sekali. Akun tanpa email terdaftar perlu direset oleh administrator.</p>
+                 <button type="submit" class="lg-btn" id="lg-submit">
+                     <span class="lg-btn-text">Kirim tautan reset</span>
+-                    <i class="fas fa-arrow-right lg-arrow" aria-hidden="true"></i>
++                    <i class="fas fa-paper-plane lg-arrow" aria-hidden="true"></i>
+                     <span class="lg-spin" aria-hidden="true"></span>
+                 </button>
+             </form>
+             <?php endif; ?>
++            <p class="v2-note">Ingat password? <a href="<?= base_url('Auth') ?>" style="font-weight:600;color:#0b6b3a">Masuk</a></p>
+         </div>
++        <div class="v2-foot"><span>&copy; <?= date('Y') ?> <?= html_escape($nama) ?></span><span>Panel Administrasi</span></div>
+     </section>
++  </div>
+ </main>
+ <script>window.HX_RULES = [{ id: 'identitas', check: function (v) { return v.trim() ? '' : 'Username, email, atau NIK wajib diisi.'; } }];</script>
+ <script src="<?= base_url('assets/libs/sweetalert2/sweetalert2.min.js') ?>"></script>
+diff --git a/application/views/auth/login.php b/application/views/auth/login.php
+index 5a5c9c4..17a5abe 100755
+--- a/application/views/auth/login.php
++++ b/application/views/auth/login.php
+@@ -4,7 +4,7 @@ $konfig = [];
+ $CI->load->model('Setting_model');
+ $s = $CI->Setting_model->getSetting();
+ $konfig = is_array($s) ? $s : [];
+-$nama  = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'HSEO';
++$nama  = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'Cakra Training Center';
+ $logo  = (!empty($konfig['logo']) && is_file(FCPATH . 'uploads/img/' . $konfig['logo'])) ? base_url('uploads/img/' . $konfig['logo']) : '';
+ $icon  = (!empty($konfig['icon']) && is_file(FCPATH . 'uploads/img/' . $konfig['icon'])) ? base_url('uploads/img/' . $konfig['icon']) : '';
+ $flash = $this->session->flashdata('flash');
+@@ -26,62 +26,62 @@ $verr  = validation_errors('<span>', '</span>');
+     <link rel="stylesheet" href="<?= base_url('assets/libs/sweetalert2/sweetalert2.min.css') ?>">
+     <link rel="stylesheet" href="<?= base_url('assets/hseo/css/hseo.css') ?>?v=5">
+     <?= hx_theme_css() ?>
+-    <link rel="stylesheet" href="<?= base_url('assets/hseo/css/login.css') ?>?v=4">
++    <link rel="stylesheet" href="<?= base_url('assets/hseo/css/login.css') ?>?v=6">
+ </head>
+-<body class="lg-body">
++<body class="lg-body lg-v2">
+ <?php if ($flash) : ?><div id="lg-flash" hidden data-type="success" data-msg="<?= html_escape($flash) ?>"></div><?php endif; ?>
+ <?php if ($error) : ?><div id="lg-error" hidden data-type="error" data-msg="<?= html_escape($error) ?>"></div><?php endif; ?>
+ 
+ <main class="lg-shell">
+-    <aside class="lg-brand" aria-label="Tentang <?= html_escape($nama) ?>">
+-        <svg class="lg-swoosh" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
++  <div class="v2-frame lg-rise">
++    <aside class="v2-brand" aria-label="Tentang <?= html_escape($nama) ?>">
++        <div class="v2-brand-top">
++            <?php if ($logo) : ?><img class="v2-logo" src="<?= $logo ?>" alt="<?= html_escape($nama) ?>">
++            <?php else : ?><span class="v2-wordmark"><i class="fas fa-shield-alt" aria-hidden="true"></i> <?= html_escape($nama) ?></span><?php endif; ?>
++            <span class="v2-tag">Panel Administrasi</span>
++        </div>
++        <div class="v2-brand-body">
++            <p class="v2-eyebrow">Keselamatan &amp; Kesehatan Kerja</p>
++            <h1>Satu panel.<br>Segala <em>kendali.</em></h1>
++            <p class="v2-lead">Jadwal, peserta, dan sertifikat tertata rapi.<br>Konten situs terkelola dalam satu tempat.</p>
++        </div>
++        <svg class="v2-art" viewBox="0 0 360 220" aria-hidden="true" focusable="false">
+             <defs>
+-                <linearGradient id="lg-g" x1="0" y1="1" x2="1" y2="0">
+-                    <stop offset="0" stop-color="#1fb5a8" stop-opacity="0"/>
+-                    <stop offset=".55" stop-color="#1fb5a8" stop-opacity=".55"/>
+-                    <stop offset="1" stop-color="#5fe0d0" stop-opacity=".9"/>
+-                </linearGradient>
++                <linearGradient id="v2-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c7d3e6"/><stop offset="1" stop-color="#6b7fa3"/></linearGradient>
++                <linearGradient id="v2-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ea0bf"/><stop offset="1" stop-color="#3d4f73"/></linearGradient>
+             </defs>
+-            <path class="lg-sw-fill" d="M-40 760C170 520 420 700 640 430C760 285 850 190 960 40C905 330 780 520 600 650C380 810 130 700 -40 900Z" fill="url(#lg-g)" opacity=".38"/>
+-            <path class="lg-sw-line" pathLength="1" d="M-40 760C170 520 420 700 640 430C760 285 850 190 960 40" fill="none" stroke="#5fe0d0" stroke-width="2.5" stroke-linecap="round"/>
+-            <path class="lg-sw-line l2" pathLength="1" d="M-40 810C190 590 430 760 660 490C780 350 870 250 960 120" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.25"/>
+-            <path class="lg-sw-line l3" pathLength="1" d="M-40 860C200 660 440 810 680 550C800 420 880 320 960 200" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.25"/>
+-            <g stroke="#fff" stroke-opacity=".35" stroke-width="1.5" fill="none">
+-                <path d="M60 840v-28h28"/>
+-                <path d="M820 780h16M828 772v16"/>
++            <g stroke="#fff" stroke-opacity=".08"><path d="M0 150h360M0 175h360M0 200h360M40 220L200 90M120 220L280 90"/></g>
++            <ellipse cx="185" cy="196" rx="120" ry="12" fill="#000" opacity=".25"/>
++            <g transform="translate(180 120) rotate(-28) skewX(18)">
++                <rect x="-90" y="-62" width="180" height="124" rx="22" fill="url(#v2-b)"/>
++                <rect x="-90" y="-72" width="180" height="124" rx="22" fill="url(#v2-a)"/>
++                <path d="M-62 -48h96l22 22v52h-24v-30l-10-10h-84z" fill="#e8eef8" opacity=".85"/>
++                <rect x="-36" y="-14" width="58" height="46" rx="12" fill="none" stroke="#e8eef8" stroke-width="12" opacity=".9"/>
+             </g>
+         </svg>
+-        <div class="lg-brand-top lg-rise">
+-            <?php if ($logo) : ?><img class="lg-logo" src="<?= $logo ?>" alt="<?= html_escape($nama) ?>">
+-            <?php else : ?><span class="lg-wordmark"><i class="fas fa-shield-alt" aria-hidden="true"></i> <?= html_escape($nama) ?></span><?php endif; ?>
+-            <span class="lg-tag">Panel Administrasi</span>
+-        </div>
+-        <div class="lg-brand-body">
+-            <p class="lg-eyebrow lg-rise"><span class="lg-hazard" aria-hidden="true"></span>Keselamatan &amp; Kesehatan Kerja</p>
+-            <h1 class="lg-rise"><span>Pelatihan K3,</span> dikelola dengan presisi.</h1>
+-            <p class="lg-lead lg-rise">Atur jadwal, peserta, sertifikat, dan konten situs HSEO dengan rapi dan terpusat.</p>
+-            <ol class="lg-index lg-rise" aria-label="Yang dapat dikelola">
+-                <li><b>01</b> Jadwal pelatihan</li>
+-                <li><b>02</b> Peserta</li>
+-                <li><b>03</b> Sertifikat</li>
+-                <li><b>04</b> Konten situs</li>
+-            </ol>
+-        </div>
+-        <p class="lg-brand-foot">&copy; <?= date('Y') ?> <?= html_escape($nama) ?></p>
++        <div class="v2-brand-foot"><span>Pelatihan K3, dikelola dengan presisi.</span><span aria-hidden="true">K3 / CTC</span></div>
+     </aside>
+ 
+-    <section class="lg-panel">
+-        <div class="lg-card lg-rise">
+-            <a class="lg-back" href="<?= base_url() ?>"><i class="fas fa-arrow-left" aria-hidden="true"></i> Kembali ke situs</a>
+-            <p class="lg-kicker"><i class="fas fa-lock" aria-hidden="true"></i> Akses terbatas</p>
+-            <h2>Masuk ke akun Anda</h2>
+-            <p class="lg-sub">Gunakan akun admin untuk melanjutkan.</p>
++    <section class="v2-panel">
++        <div class="v2-top">
++            <span>Akses Admin</span>
++            <a href="<?= base_url() ?>"><i class="fas fa-arrow-left" aria-hidden="true"></i> Kembali ke situs</a>
++        </div>
++        <div class="v2-form">
++            <div class="v2-mlogo">
++                <?php if ($logo) : ?><img src="<?= $logo ?>" alt="<?= html_escape($nama) ?>">
++                <?php else : ?><span><i class="fas fa-shield-alt" aria-hidden="true"></i> <?= html_escape($nama) ?></span><?php endif; ?>
++            </div>
++            <p class="v2-kicker">Senang bertemu kembali</p>
++            <h2>Selamat datang kembali.</h2>
++            <p class="v2-sub">Masuk dengan akun admin untuk melanjutkan.</p>
+ 
+             <?php if ($verr) : ?>
+             <div class="lg-alert" role="alert"><i class="fas fa-exclamation-circle" aria-hidden="true"></i><div><?= $verr ?></div></div>
+             <?php endif; ?>
+ 
+             <form id="lg-form" action="<?= base_url('Auth') ?>" method="post" autocomplete="on" novalidate>
++                <input type="hidden" name="hx_csrf" value="<?= html_escape($csrf) ?>">
+                 <div class="lg-field">
+                     <label for="username">Username atau Email</label>
+                     <div class="lg-in">
+@@ -93,10 +93,7 @@ $verr  = validation_errors('<span>', '</span>');
+                     <p class="lg-err" id="username-err" hidden></p>
+                 </div>
+                 <div class="lg-field">
+-                    <div class="lg-label-row">
+-                        <label for="password">Password</label>
+-                        <a href="<?= base_url('Auth/ForgotPassword') ?>">Lupa password?</a>
+-                    </div>
++                    <label for="password">Password</label>
+                     <div class="lg-in lg-pw">
+                         <i class="fas fa-key lg-ico" aria-hidden="true"></i>
+                         <input type="password" id="password" name="password" autocomplete="current-password" required
+@@ -107,14 +104,26 @@ $verr  = validation_errors('<span>', '</span>');
+                     </div>
+                     <p class="lg-err" id="password-err" hidden></p>
+                 </div>
++                <div class="lg-opts">
++                    <?php if (!empty($bisaIngat)) : ?>
++                    <label class="lg-check" for="remember">
++                        <input type="checkbox" id="remember" name="remember" value="1">
++                        <span>Ingat saya</span>
++                    </label>
++                    <?php else : ?><span></span><?php endif; ?>
++                    <a href="<?= base_url('Auth/ForgotPassword') ?>">Lupa password?</a>
++                </div>
+                 <button type="submit" class="lg-btn" id="lg-submit">
+                     <span class="lg-btn-text">Masuk</span>
+                     <i class="fas fa-arrow-right lg-arrow" aria-hidden="true"></i>
+                     <span class="lg-spin" aria-hidden="true"></span>
+                 </button>
+             </form>
++            <p class="v2-note"><i class="fas fa-lock" aria-hidden="true"></i> Akses akun dikelola oleh administrator.</p>
+         </div>
++        <div class="v2-foot"><span>&copy; <?= date('Y') ?> <?= html_escape($nama) ?></span><span>Panel Administrasi</span></div>
+     </section>
++  </div>
+ </main>
+ 
+ <script src="<?= base_url('assets/libs/sweetalert2/sweetalert2.min.js') ?>"></script>
+diff --git a/application/views/auth/reset.php b/application/views/auth/reset.php
+index 29797ca..4936a79 100644
+--- a/application/views/auth/reset.php
++++ b/application/views/auth/reset.php
+@@ -4,7 +4,7 @@ $konfig = [];
+ $CI->load->model('Setting_model');
+ $s = $CI->Setting_model->getSetting();
+ $konfig = is_array($s) ? $s : [];
+-$nama  = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'HSEO';
++$nama  = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'Cakra Training Center';
+ $logo  = (!empty($konfig['logo']) && is_file(FCPATH . 'uploads/img/' . $konfig['logo'])) ? base_url('uploads/img/' . $konfig['logo']) : '';
+ $icon  = (!empty($konfig['icon']) && is_file(FCPATH . 'uploads/img/' . $konfig['icon'])) ? base_url('uploads/img/' . $konfig['icon']) : '';
+ $flash = $this->session->flashdata('flash');
+diff --git a/application/views/daftar-sukses.php b/application/views/daftar-sukses.php
+index c971eea..9826624 100755
+--- a/application/views/daftar-sukses.php
++++ b/application/views/daftar-sukses.php
+@@ -1,32 +1,81 @@
++<?php
++$st = $reg['status'];
++$pics = wa_pics();
++$pesan = wa_pesan_pendaftaran($reg);
++$badge = (reg_status_map()[$st][1] ?? 'warn');
++?>
+ <section class="hx-section alt">
+     <div class="hx-container" style="max-width:720px">
+         <div class="hx-form hx-success">
+-            <div class="ck"><i class="fas fa-check"></i></div>
+-            <h2>Pendaftaran berhasil dikirim</h2>
+-            <p>Simpan kode registrasi berikut. Slot Anda ditahan sampai <b><?= $reg['hold_sampai'] ? tgl_pendek($reg['hold_sampai']) : '-' ?></b>. Selesaikan pembayaran lewat WhatsApp marketing agar slot tidak dilepas.</p>
++            <?php if (!empty($notice)) : ?><div class="hx-alert"><?= html_escape($notice) ?></div><?php endif; ?>
++            <div class="ck"><i class="fas <?= in_array($st, ['kedaluwarsa', 'batal'], true) ? 'fa-clock' : 'fa-check' ?>"></i></div>
++            <?php if ($st === 'kedaluwarsa') : ?>
++                <h2>Pendaftaran kedaluwarsa</h2>
++                <p>Batas pembayaran 1x24 jam telah terlewati sehingga pendaftaran ini tidak lagi aktif. Silakan hubungi admin bila Anda masih ingin mengikuti pelatihan.</p>
++            <?php elseif ($st === 'lunas') : ?>
++                <h2>Pembayaran terkonfirmasi</h2>
++                <p>Terima kasih, pembayaran Anda sudah kami konfirmasi. Detail akun peserta dikirim ke email Anda; link grup WhatsApp tersedia di portal peserta setelah Anda masuk.</p>
++            <?php elseif ($st === 'batal') : ?>
++                <h2>Pendaftaran dibatalkan</h2>
++                <p>Pendaftaran ini telah dibatalkan. Hubungi admin bila ada pertanyaan.</p>
++            <?php else : ?>
++                <h2>Pendaftaran berhasil dikirim</h2>
++                <p>Simpan kode registrasi berikut dan selesaikan pembayaran sebelum batas waktu agar pendaftaran Anda tidak kedaluwarsa.</p>
++            <?php endif; ?>
+             <div class="hx-code"><?= html_escape($reg['kode_reg']) ?></div>
+             <div class="hx-summary" style="text-align:left"><dl>
+                 <dt>Pelatihan</dt><dd><?= html_escape($reg['judul_training']) ?></dd>
+-                <dt>Batch</dt><dd><?= $reg['tgl_mulai'] ? rentang_tgl($reg['tgl_mulai'], $reg['tgl_selesai']) . ' · ' . html_escape($reg['lokasi']) : 'Belum ditentukan' ?></dd>
++                <dt>Batch</dt><dd><?= $reg['tgl_mulai'] ? html_escape(($reg['kode_batch'] ? $reg['kode_batch'] . ' · ' : '') . rentang_tgl($reg['tgl_mulai'], $reg['tgl_selesai']) . ' · ' . $reg['lokasi']) : 'Belum ditentukan' ?></dd>
+                 <dt>Peserta</dt><dd><?= html_escape($reg['nama']) ?> (<?= (int) $reg['jumlah_peserta'] ?> orang)</dd>
+-                <dt>Status</dt><dd><span class="hx-badge warn">Menunggu konfirmasi</span></dd>
++                <dt>Status</dt><dd><span class="hx-badge <?= $badge ?>"><?= html_escape(reg_status_label($st)) ?></span></dd>
++                <dt>Waktu daftar</dt><dd><?= tgl_waktu_wib($reg['created_at']) ?></dd>
++                <?php if (in_array($st, ['baru', 'dikonfirmasi', 'kedaluwarsa'], true) && $reg['hold_sampai']) : ?>
++                    <dt>Batas pembayaran</dt><dd><?= tgl_waktu_wib($reg['hold_sampai']) ?><?php if ($sisa > 0) : ?> · sisa <b data-hx-countdown="<?= (int) $sisa ?>">--:--:--</b><?php endif; ?></dd>
++                <?php endif; ?>
+             </dl></div>
+-            <?php
+-            $pesan = "Halo, saya sudah mendaftar pelatihan *{$reg['judul_training']}*.\nKode registrasi: {$reg['kode_reg']}\nNama: {$reg['nama']}\nMohon info pembayaran. Terima kasih.";
+-            ?>
+-            <h3 style="margin-top:24px">Lanjut pembayaran via WhatsApp</h3>
+-            <div class="hx-paybox" style="margin-bottom:20px">
+-                <?php foreach (wa_pics() as $p) : ?>
+-                    <a class="hx-btn primary" target="_blank" rel="noopener" href="<?= wa_link($p['nomor'], $pesan) ?>"><i class="fab fa-whatsapp"></i> Chat <?= html_escape($p['nama']) ?></a>
+-                <?php endforeach; ?>
+-                <?php if (!wa_pics()) : ?><p style="color:var(--muted)">Kontak marketing belum diatur. Tim kami akan menghubungi Anda.</p><?php endif; ?>
+-            </div>
+-            <?php if ($reg['metode_bayar'] === 'qris' && hx_setting('qris_gambar')) : ?>
+-                <div class="hx-qris" style="margin:0 auto 20px"><b>Bayar dengan QRIS</b><img src="<?= base_url('uploads/img/qris/' . hx_setting('qris_gambar')) ?>" alt="QRIS HSEO"><small>Setelah transfer, kirim bukti ke WhatsApp marketing.</small></div>
++
++            <?php if ($st === 'kedaluwarsa') : ?>
++                <div class="hx-paybox" style="margin:20px 0">
++                    <?php foreach ($pics as $p) : ?>
++                        <a class="hx-btn primary" target="_blank" rel="noopener" href="<?= wa_link($p['nomor'], wa_pesan_kedaluwarsa($reg)) ?>"><i class="fab fa-whatsapp"></i> Hubungi Admin via WhatsApp<?= count($pics) > 1 ? ' (' . html_escape($p['nama']) . ')' : '' ?></a>
++                    <?php endforeach; ?>
++                    <?php if (!$pics) : ?><p style="color:var(--muted)">Kontak admin belum diatur.</p><?php endif; ?>
++                </div>
++            <?php elseif ($st === 'baru' || $st === 'dikonfirmasi') : ?>
++                <?php if (!empty($auto_wa) && $pics) : ?>
++                    <div class="hx-alert" id="wa-auto">Anda akan dialihkan ke WhatsApp <b><?= html_escape($pics[0]['nama']) ?></b> dalam <b id="wa-sec">3</b> detik untuk meminta info pembayaran. <a href="#" id="wa-cancel">Batalkan pengalihan</a></div>
++                <?php endif; ?>
++                <h3 style="margin-top:24px">Lanjut pembayaran via WhatsApp</h3>
++                <div class="hx-paybox" style="margin-bottom:20px">
++                    <?php foreach ($pics as $p) : ?>
++                        <a class="hx-btn primary" target="_blank" rel="noopener" href="<?= wa_link($p['nomor'], $pesan) ?>"><i class="fab fa-whatsapp"></i> Chat <?= html_escape($p['nama']) ?></a>
++                    <?php endforeach; ?>
++                    <?php if (!$pics) : ?><p style="color:var(--muted)">Kontak marketing belum diatur. Tim kami akan menghubungi Anda.</p><?php endif; ?>
++                </div>
++                <?php if ($reg['metode_bayar'] === 'qris' && hx_setting('qris_gambar')) : ?>
++                    <div class="hx-qris" style="margin:0 auto 20px"><b>Bayar dengan QRIS</b><img src="<?= base_url('uploads/img/qris/' . hx_setting('qris_gambar')) ?>" alt="QRIS Cakra Training Center"><small>Setelah transfer, kirim bukti ke WhatsApp marketing.</small></div>
++                <?php endif; ?>
++                <p style="color:var(--muted);font-size:.95rem">Setelah pembayaran dikonfirmasi, akun login peserta dikirim ke email Anda. Simpan alamat halaman ini untuk memantau status pendaftaran.</p>
+             <?php endif; ?>
+-            <p style="color:var(--muted);font-size:.95rem">Setelah pembayaran dinyatakan lunas, akun login peserta dikirim ke email Anda.</p>
+             <a class="hx-btn dark" href="<?= base_url() ?>">Kembali ke Beranda</a>
+             <a class="hx-btn outline" href="<?= base_url('training') ?>">Lihat Pelatihan Lain</a>
+         </div>
+     </div>
+ </section>
++<?= hx_countdown_script() ?>
++<?php if (!empty($auto_wa) && $pics) : ?>
++<script>
++(function () {
++    var url = <?= json_encode(wa_link($pics[0]['nomor'], $pesan), JSON_UNESCAPED_SLASHES) ?>;
++    var sec = 3, el = document.getElementById('wa-sec'), box = document.getElementById('wa-auto');
++    var timer = setInterval(function () {
++        sec--;
++        if (sec <= 0) { clearInterval(timer); window.location.href = url; return; }
++        el.textContent = sec;
++    }, 1000);
++    document.getElementById('wa-cancel').addEventListener('click', function (e) {
++        e.preventDefault(); clearInterval(timer); box.style.display = 'none';
++    });
++})();
++</script>
++<?php endif; ?>
+diff --git a/application/views/daftar.php b/application/views/daftar.php
+index 87488ee..9eac7e8 100755
+--- a/application/views/daftar.php
++++ b/application/views/daftar.php
+@@ -8,6 +8,7 @@
+         </div>
+ 
+         <form class="hx-form" id="daftar-form" method="post" action="<?= base_url('daftar/submit') ?>" data-start="<?= (int) ($start ?? 0) ?>" novalidate>
++            <input type="hidden" name="_dt" value="<?= html_escape($form_token ?? '') ?>">
+             <?php if (!empty(trim($errors))) : ?><div class="hx-alert bad"><?= html_escape($errors) ?></div><?php endif; ?>
+ 
+             <div class="hx-pane on">
+@@ -88,3 +89,19 @@
+         </form>
+     </div>
+ </section>
++<script>
++(function () {
++    var f = document.getElementById('daftar-form');
++    if (!f) { return; }
++    f.addEventListener('submit', function (e) {
++        if (f.getAttribute('data-sent') === '1') { e.preventDefault(); return; }
++        setTimeout(function () {
++            if (e.defaultPrevented) { return; }
++            f.setAttribute('data-sent', '1');
++            var b = f.querySelector('[type=submit]');
++            if (b) { b.disabled = true; b.textContent = 'Mengirim…'; }
++        }, 0);
++    });
++    window.addEventListener('pageshow', function (ev) { if (ev.persisted) { f.removeAttribute('data-sent'); } });
++})();
++</script>
+diff --git a/application/views/dokumentasi.php b/application/views/dokumentasi.php
+index 4704b73..c16b8ad 100755
+--- a/application/views/dokumentasi.php
++++ b/application/views/dokumentasi.php
+@@ -21,7 +21,7 @@ foreach ($albums as $a) {
+ ?>
+ <section class="hx-section alt">
+     <div class="hx-container">
+-        <div class="hx-head"><span class="hx-eyebrow">Dokumentasi</span><h2>Dokumentasi kegiatan HSEO</h2><p>Dokumentasi pelatihan 2 tahun terakhir. Klik thumbnail untuk melihat foto dan video per batch.</p></div>
++        <div class="hx-head"><span class="hx-eyebrow">Dokumentasi</span><h2>Dokumentasi kegiatan Cakra Training Center</h2><p>Dokumentasi pelatihan 2 tahun terakhir. Klik thumbnail untuk melihat foto dan video per batch.</p></div>
+         <?php if (!$albums) : ?><p style="color:var(--muted)">Belum ada dokumentasi.</p><?php endif; ?>
+         <div class="hx-thumbs">
+             <?php foreach ($albums as $a) : ?>
+diff --git a/application/views/home_medicate.php b/application/views/home_medicate.php
+index 27c43b2..23cc0d5 100755
+--- a/application/views/home_medicate.php
++++ b/application/views/home_medicate.php
+@@ -4,7 +4,17 @@ $url = function ($l) { return preg_match('#^https?://#', (string) $l) ? $l : bas
+ $ikon = ['k3-umum' => 'fa-hard-hat', 'k3-kimia' => 'fa-flask', 'k3-listrik' => 'fa-bolt', 'k3-ruang-terbatas' => 'fa-border-all', 'penanggulangan-kebakaran' => 'fa-fire-extinguisher', 'kesehatan-kerja' => 'fa-heartbeat', 'konstruksi' => 'fa-building', 'offshore' => 'fa-ship'];
+ $slides = $banner_hero ?: [$hero];
+ $bg = function ($sl) { return !empty($sl['gambar']) ? base_url('uploads/img/banner/' . $sl['gambar']) : ''; };
+-$nama = $konfig['nama_web'] ?? 'HSEO';
++$nama = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'Cakra Training Center';
++// Foto kegiatan hero: SATU-satunya tempat rujukan. Ganti placeholder dengan menaruh
++// assets/hseo/img/banner/kegiatan-1.(webp|jpg|jpeg|png) dan kegiatan-2.(...) - otomatis dipakai.
++$foto_kegiatan = [];
++foreach ([1, 2] as $n) {
++    $file = 'kegiatan-' . $n . '.svg';
++    foreach (['webp', 'jpg', 'jpeg', 'png'] as $ext) {
++        if (is_file(FCPATH . 'assets/hseo/img/banner/kegiatan-' . $n . '.' . $ext)) { $file = 'kegiatan-' . $n . '.' . $ext; break; }
++    }
++    $foto_kegiatan[$n] = base_url('assets/hseo/img/banner/' . $file);
++}
+ $alasan = [
+     ['fa-certificate', 'Sertifikat resmi & diakui', 'Program bersertifikat Kemnaker RI dan BNSP sesuai regulasi K3 yang berlaku di Indonesia.'],
+     ['fa-user-tie', 'Instruktur praktisi', 'Materi dibawakan praktisi K3 berpengalaman lapangan, bukan sekadar teori di kelas.'],
+@@ -12,18 +22,25 @@ $alasan = [
+     ['fa-headset', 'Pendampingan sampai lulus', 'Tim kami membantu berkas, ujian, hingga penerbitan sertifikat dan lisensi.'],
+ ];
+ ?>
+-<section class="hx-slider hx-hero4" id="hx-slider" aria-roledescription="carousel" aria-label="Sorotan <?= html_escape($nama) ?>">
++<section class="hx-slider hx-hero4 hx-hero5" id="hx-slider" aria-roledescription="carousel" aria-label="Sorotan <?= html_escape($nama) ?>">
+     <div class="hx-slides">
+-        <?php foreach ($slides as $sl) : ?>
++        <?php foreach ($slides as $si => $sl) : ?>
+             <div class="hx-slide">
+                 <div class="hx-par-bg" data-parallax="0.35" style="<?= $bg($sl) ? "background-image:url('" . html_escape($bg($sl)) . "')" : '' ?>" aria-hidden="true"></div>
+-                <div class="hx-container" data-parallax-fg>
+-                    <div class="badges"><span class="hx-pill"><i class="fas fa-certificate"></i> PJK3 Resmi Kemnaker RI</span><span class="hx-pill"><i class="fas fa-award"></i> Sertifikasi BNSP</span></div>
+-                    <h1><?= html_escape($sl['judul']) ?></h1>
+-                    <?php if (!empty($sl['subjudul'])) : ?><p><?= html_escape($sl['subjudul']) ?></p><?php endif; ?>
+-                    <div class="hx-cta">
+-                        <a class="hx-btn primary" href="<?= $url($sl['link'] ?: 'jadwal') ?>"><i class="fas fa-calendar-alt"></i> <?= html_escape($sl['label_tombol'] ?: 'Lihat Jadwal') ?></a>
+-                        <a class="hx-btn ghost" href="<?= base_url('daftar') ?>">Daftar Sekarang <i class="fas fa-arrow-right"></i></a>
++                <div class="hx-deco" aria-hidden="true"></div>
++                <div class="hx-container hx-hero-grid" data-parallax-fg>
++                    <div class="hx-hero-copy">
++                        <div class="badges"><span class="hx-pill"><i class="fas fa-certificate"></i> PJK3 Resmi Kemnaker RI</span><span class="hx-pill"><i class="fas fa-award"></i> Sertifikasi BNSP</span></div>
++                        <h1><?= html_escape($sl['judul']) ?></h1>
++                        <?php if (!empty($sl['subjudul'])) : ?><p><?= html_escape($sl['subjudul']) ?></p><?php endif; ?>
++                        <div class="hx-cta">
++                            <a class="hx-btn primary" href="<?= $url($sl['link'] ?: 'jadwal') ?>"><i class="fas fa-calendar-alt"></i> <?= html_escape($sl['label_tombol'] ?: 'Lihat Jadwal') ?></a>
++                            <a class="hx-btn ghost" href="<?= base_url('daftar') ?>">Daftar Sekarang <i class="fas fa-arrow-right"></i></a>
++                        </div>
++                    </div>
++                    <div class="hx-hero-photos">
++                        <figure class="ph ph-1"><img src="<?= $foto_kegiatan[1] ?>" alt="Kegiatan pelatihan <?= html_escape($nama) ?>" width="800" height="600" decoding="async"<?= $si ? ' loading="lazy"' : '' ?>></figure>
++                        <figure class="ph ph-2"><img src="<?= $foto_kegiatan[2] ?>" alt="Peserta pelatihan <?= html_escape($nama) ?>" width="800" height="600" decoding="async"<?= $si ? ' loading="lazy"' : '' ?>></figure>
+                     </div>
+                 </div>
+             </div>
+@@ -106,7 +123,7 @@ $alasan = [
+             <?php foreach ($training_unggulan as $t) : $h = harga_training($t); ?>
+                 <article class="hx-card hx-pcard rv">
+                     <a class="thumb" href="<?= base_url('training/' . $t['slug_training']) ?>" tabindex="-1" aria-hidden="true">
+-                        <img src="<?= img_training($t['gambar']) ?>" alt="" loading="lazy">
++                        <img src="<?= img_training($t['gambar']) ?>" alt="<?= html_escape($t['judul_training']) ?>" width="600" height="800" loading="lazy" decoding="async">
+                         <?php if ($h && $h['earlybird']) : ?><span class="tag">Early Bird</span><?php endif; ?>
+                     </a>
+                     <div class="body">
+diff --git a/application/views/layouts/hseo_footer.php b/application/views/layouts/hseo_footer.php
+index 2183cb3..64adac5 100755
+--- a/application/views/layouts/hseo_footer.php
++++ b/application/views/layouts/hseo_footer.php
+@@ -5,7 +5,7 @@ $konfig = $konfig ?? [];
+     <div class="hx-container">
+         <div class="cols">
+             <div>
+-                <div class="brand"><?php if (!empty($konfig['logo']) && is_file(FCPATH . 'uploads/img/' . $konfig['logo'])) : ?><img src="<?= base_url('uploads/img/' . $konfig['logo']) ?>" alt="" style="height:48px;background:#fff;border-radius:8px;padding:4px"><?php else : ?><i class="fas fa-shield-alt" style="color:var(--green)"></i> <?= html_escape($konfig['nama_web'] ?? 'HSEO') ?><?php endif; ?></div>
++                <div class="brand"><?php if (!empty($konfig['logo']) && is_file(FCPATH . 'uploads/img/' . $konfig['logo'])) : ?><img src="<?= base_url('uploads/img/' . $konfig['logo']) ?>" alt="<?= html_escape($konfig['nama_web'] ?? 'Cakra Training Center') ?>" style="height:48px;background:#fff;border-radius:8px;padding:4px"><?php else : ?><span class="hx-wordmark on-dark"><span class="mk" aria-hidden="true">CTC</span><span class="nm"><?= html_escape(!empty($konfig['nama_web']) ? $konfig['nama_web'] : 'Cakra Training Center') ?></span></span><?php endif; ?></div>
+                 <p><?= html_escape($konfig['tag_web'] ?? '') ?></p>
+                 <p><?= html_escape($konfig['deskripsi_web'] ?? '') ?></p>
+                 <div class="hx-social">
+@@ -44,14 +44,14 @@ $konfig = $konfig ?? [];
+                 </ul>
+             </div>
+         </div>
+-        <div class="hx-copy">&copy; <?= date('Y') ?> <?= html_escape($konfig['nama_web'] ?? 'HSEO') ?>. Hak cipta dilindungi.</div>
++        <div class="hx-copy">&copy; <?= date('Y') ?> <?= html_escape(!empty($konfig['nama_web']) ? $konfig['nama_web'] : 'Cakra Training Center') ?>. Hak cipta dilindungi.</div>
+     </div>
+ </footer>
+ <?php $pics = wa_pics(); if ($pics) : ?>
+ <div class="hx-wa-wrap">
+     <div class="hx-wa-pop" id="hx-wa-pop" hidden>
+         <b>Chat Marketing</b>
+-        <?php foreach ($pics as $p) : ?><a href="<?= wa_link($p['nomor'], 'Halo ' . $p['nama'] . ', saya ingin bertanya tentang pelatihan HSEO.') ?>" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> <?= html_escape($p['nama']) ?></a><?php endforeach; ?>
++        <?php foreach ($pics as $p) : ?><a href="<?= wa_link($p['nomor'], 'Halo ' . $p['nama'] . ', saya ingin bertanya tentang pelatihan di Cakra Training Center.') ?>" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> <?= html_escape($p['nama']) ?></a><?php endforeach; ?>
+     </div>
+     <button class="hx-wa" type="button" id="hx-wa-btn" aria-label="WhatsApp marketing" aria-expanded="false"><i class="fab fa-whatsapp"></i></button>
+ </div>
+@@ -59,6 +59,6 @@ $konfig = $konfig ?? [];
+ <?php endif; ?>
+ <script src="<?= base_url('assets/medicate/js/jquery.min.js') ?>"></script>
+ <script src="<?= base_url('assets/medicate/js/bootstrap.min.js') ?>"></script>
+-<script src="<?= base_url('assets/hseo/js/hseo.js') ?>?v=5"></script>
++<script src="<?= base_url('assets/hseo/js/hseo.js') ?>?v=6"></script>
+ </body>
+ </html>
+diff --git a/application/views/layouts/hseo_header.php b/application/views/layouts/hseo_header.php
+index 69fc889..aec3cb7 100755
+--- a/application/views/layouts/hseo_header.php
++++ b/application/views/layouts/hseo_header.php
+@@ -1,8 +1,11 @@
+ <?php
+ $seg1 = strtolower((string) $this->uri->segment(1));
+ $konfig = $konfig ?? [];
+-$nama = $konfig['nama_web'] ?? 'HSEO';
++$nama = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'Cakra Training Center';
+ $title = !empty($title) ? $title : $nama;
++$logo_ok = !empty($konfig['logo']) && is_file(FCPATH . 'uploads/img/' . $konfig['logo']);
++$canonical = base_url(uri_string());
++$og_image = !empty($og_image) ? $og_image : ($logo_ok ? base_url('uploads/img/' . $konfig['logo']) : base_url('assets/hseo/favicon/icon-512.png'));
+ // Fallback global (Pengaturan Website) bila halaman tidak punya meta sendiri.
+ $meta_desc = !empty($meta_desc) ? $meta_desc : (string) ($konfig['deskripsi_web'] ?? '');
+ $is = function ($list) use ($seg1) { return in_array($seg1, (array) $list, true) ? 'active' : ''; };
+@@ -18,13 +21,26 @@ $role = $this->session->userdata('role');
+     <title><?= html_escape($title) ?></title>
+     <meta name="keywords" content="<?= html_escape($meta_keyword ?? '') ?>">
+     <meta name="description" content="<?= html_escape($meta_desc ?? '') ?>">
++    <link rel="canonical" href="<?= html_escape($canonical) ?>">
++    <meta property="og:type" content="website">
++    <meta property="og:site_name" content="<?= html_escape($nama) ?>">
++    <meta property="og:title" content="<?= html_escape($title) ?>">
++    <meta property="og:description" content="<?= html_escape($meta_desc) ?>">
++    <meta property="og:url" content="<?= html_escape($canonical) ?>">
++    <meta property="og:image" content="<?= html_escape($og_image) ?>">
++    <meta property="og:locale" content="id_ID">
++    <meta name="twitter:card" content="summary">
++    <meta name="twitter:title" content="<?= html_escape($title) ?>">
++    <meta name="twitter:description" content="<?= html_escape($meta_desc) ?>">
++    <meta name="twitter:image" content="<?= html_escape($og_image) ?>">
+     <?= hx_favicon() ?>
+     <link rel="preconnect" href="https://fonts.googleapis.com">
+     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+     <link rel="stylesheet" href="<?= base_url('assets/medicate/css/bootstrap.min.css') ?>">
+     <link rel="stylesheet" href="<?= base_url('assets/medicate/fonts/font-awesome/css/all.min.css') ?>">
+-    <link rel="stylesheet" href="<?= base_url('assets/hseo/css/hseo.css') ?>?v=5">
++    <link rel="stylesheet" href="<?= base_url('assets/hseo/css/wordmark.css') ?>?v=1">
++    <link rel="stylesheet" href="<?= base_url('assets/hseo/css/hseo.css') ?>?v=6">
+     <?= hx_theme_css() ?>
+ </head>
+ <body class="hx">
+@@ -51,13 +67,13 @@ $role = $this->session->userdata('role');
+ <header class="hx-nav">
+     <div class="hx-container">
+         <a class="hx-brand" href="<?= base_url() ?>">
+-            <?php if (!empty($konfig['logo']) && is_file(FCPATH . 'uploads/img/' . $konfig['logo'])) : ?><img src="<?= base_url('uploads/img/' . $konfig['logo']) ?>" alt="<?= html_escape($nama) ?>">
+-            <?php else : ?><i class="fas fa-shield-alt" style="color:var(--green)"></i> <?= html_escape($nama) ?><?php endif; ?></a>
++            <?php if ($logo_ok) : ?><img src="<?= base_url('uploads/img/' . $konfig['logo']) ?>" alt="<?= html_escape($nama) ?>">
++            <?php else : ?><span class="hx-wordmark"><span class="mk" aria-hidden="true">CTC</span><span class="nm"><?= html_escape($nama) ?></span></span><?php endif; ?></a>
+         <ul class="hx-menu" id="hx-menu">
+             <li class="<?= $seg1 === '' || $seg1 === 'home' ? 'active' : '' ?>"><a href="<?= base_url() ?>">Beranda</a></li>
+             <li class="<?= $is(['artikel']) ?>"><a href="<?= base_url('Artikel') ?>">Artikel</a></li>
+             <li class="<?= $is(['training', 'jadwal', 'daftar', 'program']) ?>">
+-                <a href="<?= base_url('training') ?>">HSEO <i class="fas fa-chevron-down" style="font-size:.6rem"></i></a>
++                <a href="<?= base_url('training') ?>">Pelatihan <i class="fas fa-chevron-down" style="font-size:.6rem"></i></a>
+                 <ul class="sub">
+                     <li><a href="<?= base_url('training') ?>">Semua Pelatihan</a></li>
+                     <li><a href="<?= base_url('program/kemnaker') ?>">Sertifikasi Kemnaker RI</a></li>
+diff --git a/application/views/templates/header.php b/application/views/templates/header.php
+index 8478348..6eec388 100755
+--- a/application/views/templates/header.php
++++ b/application/views/templates/header.php
+@@ -42,6 +42,7 @@
+     <link rel="stylesheet" href="<?= base_url()?>assets/template/crms/assets/plugins/quill/quill.bubble.css">
+     <link rel="stylesheet" href="<?= base_url()?>assets/css/style.css">
+     <link rel="stylesheet" href="<?= base_url()?>assets/css/custom.css">
++    <link rel="stylesheet" href="<?= base_url()?>assets/hseo/css/wordmark.css">
+ 
+ </head>
+ 
+@@ -52,16 +53,13 @@
+                 <div class="d-flex align-items-center gap-2">
+                     <a href="<?= base_url('Admin/Panel') ?>" class="logo">
+                         <span class="logo-light">
+-                            <span class="logo-lg"><img src="<?= base_url()?>assets/img/logo-hseo.png"
+-                                    alt="logo"></span>
+-                            <span class="logo-sm"><img src="<?= base_url()?>assets/img/logo-hseo.png"
+-                                    alt="small logo"></span>
++                            <span class="logo-lg"><?php $this->load->view('templates/brand', ['variant' => 'full', 'dark' => false]); ?></span>
++                            <span class="logo-sm"><?php $this->load->view('templates/brand', ['variant' => 'mono', 'dark' => false]); ?></span>
+                         </span>
+ 
+                         <!-- Logo Dark -->
+                         <span class="logo-dark">
+-                            <span class="logo-lg"><img src="<?= base_url()?>assets/img/logo-hseo.png"
+-                                    alt="dark logo"></span>
++                            <span class="logo-lg"><?php $this->load->view('templates/brand', ['variant' => 'full', 'dark' => false]); ?></span>
+                         </span>
+                     </a>
+ 
+diff --git a/application/views/templates/sidebar.php b/application/views/templates/sidebar.php
+index 16f5808..e244af3 100755
+--- a/application/views/templates/sidebar.php
++++ b/application/views/templates/sidebar.php
+@@ -1,14 +1,14 @@
+ <div class="sidebar" id="sidebar">
+     <div class="sidebar-logo">
+         <div>
+-            <a href="#" class="logo logo-normal">
+-                <img src="<?= base_url() ?>assets/img/logo-hseo.png" alt="Logo" width="100">
++            <a href="<?= base_url('Admin/Panel') ?>" class="logo logo-normal">
++                <?php $this->load->view('templates/brand', ['variant' => 'full', 'dark' => true]); ?>
+             </a>
+-            <a href="#" class="logo-small">
+-                <img src="<?= base_url() ?>assets/img/logo-hseo.png" alt="Logo" width="100">
++            <a href="<?= base_url('Admin/Panel') ?>" class="logo-small">
++                <?php $this->load->view('templates/brand', ['variant' => 'mono', 'dark' => true]); ?>
+             </a>
+-            <a href="#" class="dark-logo">
+-                <img src="<?= base_url() ?>assets/img/logo-hseo.png" alt="Logo" width="100">
++            <a href="<?= base_url('Admin/Panel') ?>" class="dark-logo">
++                <?php $this->load->view('templates/brand', ['variant' => 'full', 'dark' => true]); ?>
+             </a>
+         </div>
+         <button class="sidenav-toggle-btn btn border-0 p-0 active" id="toggle_btn">
+diff --git a/application/views/training-detail.php b/application/views/training-detail.php
+index 5354a15..ad3dea8 100755
+--- a/application/views/training-detail.php
++++ b/application/views/training-detail.php
+@@ -6,7 +6,7 @@ $next = $jadwal[0] ?? null;
+ <section class="hx-section" style="padding-top:50px">
+     <div class="hx-container hx-detail">
+         <div class="main">
+-            <div class="hx-hero-img"><img src="<?= img_training($t['gambar']) ?>" alt="<?= html_escape($t['judul_training']) ?>"></div>
++            <div class="hx-hero-img"><img src="<?= img_training($t['gambar']) ?>" alt="<?= html_escape($t['judul_training']) ?>" width="600" height="800" decoding="async"></div>
+ 
+             <section>
+                 <span class="hx-badge"><?= html_escape($t['nama_kategori']) ?></span>
+@@ -85,7 +85,7 @@ $next = $jadwal[0] ?? null;
+         <div class="hx-head"><h2>Pelatihan Terkait</h2></div>
+         <div class="hx-grid g3">
+             <?php foreach ($terkait as $r) : ?>
+-                <article class="hx-card rv"><a class="thumb" href="<?= base_url('training/' . $r['slug_training']) ?>"><img src="<?= img_training($r['gambar']) ?>" alt="" loading="lazy"></a>
++                <article class="hx-card rv"><a class="thumb" href="<?= base_url('training/' . $r['slug_training']) ?>"><img src="<?= img_training($r['gambar']) ?>" alt="<?= html_escape($r['judul_training']) ?>" width="600" height="800" loading="lazy" decoding="async"></a>
+                     <div class="body"><h3><a href="<?= base_url('training/' . $r['slug_training']) ?>"><?= html_escape($r['judul_training']) ?></a></h3><p><?= html_escape($r['ringkasan']) ?></p></div></article>
+             <?php endforeach; ?>
+         </div>
+diff --git a/application/views/training.php b/application/views/training.php
+index 3855fce..b0ba599 100755
+--- a/application/views/training.php
++++ b/application/views/training.php
+@@ -24,7 +24,7 @@ $qs = function ($p) use ($keyword) { return '?' . http_build_query(array_filter(
+             <?php foreach ($trainings as $t) : $h = harga_training($t); ?>
+                 <article class="hx-card rv">
+                     <a class="thumb" href="<?= base_url('training/' . $t['slug_training']) ?>">
+-                        <img src="<?= img_training($t['gambar']) ?>" alt="<?= html_escape($t['judul_training']) ?>" loading="lazy">
++                        <img src="<?= img_training($t['gambar']) ?>" alt="<?= html_escape($t['judul_training']) ?>" width="600" height="800" loading="lazy" decoding="async">
+                         <?php if ($h && $h['earlybird']) : ?><span class="tag">Early Bird</span><?php endif; ?>
+                     </a>
+                     <div class="body">
+diff --git a/assets/hseo/css/hseo.css b/assets/hseo/css/hseo.css
+index cd861f7..ff9ca58 100755
+--- a/assets/hseo/css/hseo.css
++++ b/assets/hseo/css/hseo.css
+@@ -1,4 +1,4 @@
+-/* HSEO design system — original, pure CSS. Loaded after bootstrap 5 (legacy page bodies keep working). */
++/* Cakra Training Center design system — original, pure CSS. Loaded after bootstrap 5 (legacy page bodies keep working). */
+ :root{
+   --navy:#0b2545; --navy-2:#13315c; --blue:#1d4ed8; --green:#1e9e5a; --green-d:#157a44; --green-l:#e6f6ee;
+   --yellow:#ffc20e; --ink:#0f172a; --text:#334155; --muted:#64748b; --line:#e2e8f0; --bg:#f6f8fb; --white:#fff;
+@@ -84,9 +84,8 @@ body.hx{margin:0;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,s
+ /* cards */
+ .hx-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;transition:transform .3s var(--ease),box-shadow .3s,border-color .3s}
+ .hx-card:hover{transform:translateY(-6px);box-shadow:var(--shadow-l);border-color:transparent}
+-.hx-card .thumb{aspect-ratio:16/10;background:linear-gradient(135deg,var(--navy-2),var(--navy));position:relative;overflow:hidden}
+-.hx-card .thumb img{width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease)}
+-.hx-card:hover .thumb img{transform:scale(1.06)}
++.hx-card .thumb{display:block;aspect-ratio:4/5;background:#eef2f7;position:relative;overflow:hidden}
++.hx-card .thumb img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+ .hx-card .thumb .ph{position:absolute;inset:0;display:grid;place-items:center;font-size:2.4rem;color:rgba(255,255,255,.35)}
+ .hx-card .tag{position:absolute;left:12px;top:12px;background:var(--yellow);color:var(--navy);font-weight:700;font-size:.72rem;padding:4px 10px;border-radius:999px}
+ .hx-card .body{padding:20px;display:flex;flex-direction:column;gap:10px;flex:1}
+@@ -126,8 +125,8 @@ body.hx{margin:0;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,s
+ /* detail */
+ .hx-detail{display:grid;grid-template-columns:1fr 360px;gap:36px;align-items:start}
+ .hx-detail .main section{margin-bottom:38px}.hx-detail h2{font-size:1.4rem;margin-bottom:14px}
+-.hx-hero-img{border-radius:var(--radius);overflow:hidden;margin-bottom:30px;aspect-ratio:16/8;background:linear-gradient(135deg,var(--navy-2),var(--navy));display:grid;place-items:center;color:rgba(255,255,255,.3);font-size:4rem}
+-.hx-hero-img img{width:100%;height:100%;object-fit:cover}
++.hx-hero-img{border-radius:var(--radius);overflow:hidden;margin:0 auto 30px;max-width:480px;aspect-ratio:3/4;background:#eef2f7;border:1px solid var(--line);display:grid;place-items:center;color:rgba(255,255,255,.3);font-size:4rem}
++.hx-hero-img img{display:block;width:100%;height:100%;object-fit:contain}
+ .hx-check{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ .hx-check li{display:flex;gap:12px;align-items:flex-start}.hx-check li::before{content:"\f00c";font-family:"Font Awesome 5 Free";font-weight:900;flex:0 0 24px;height:24px;border-radius:50%;background:var(--green-l);color:var(--green-d);display:grid;place-items:center;font-size:.7rem;margin-top:2px}
+ .hx-num{counter-reset:n;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+@@ -443,3 +442,34 @@ body.hx{font-size:17.5px}
+ html:has(body.hx),body.hx{overflow-x:clip}
+ @media (max-width:860px){.hx-nav:has(.hx-menu.open){-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}}
+ .hx-why .hx-eyebrow{color:#4ade80}
++
++/* ===== v6: hero lanskap (pola cakra + dua slot foto kegiatan) ===== */
++.hx-hero5 .hx-slide{min-height:clamp(560px,78vh,680px);background:linear-gradient(120deg,#07182e 0%,var(--navy) 55%,color-mix(in srgb,var(--navy) 70%,var(--green)) 130%)}
++.hx-hero5 .hx-slide::before{background:linear-gradient(100deg,rgba(7,24,46,.88) 25%,rgba(7,24,46,.45) 70%,rgba(7,24,46,.2))}
++.hx-hero5 .hx-deco{position:absolute;z-index:1;right:-6%;top:50%;width:min(780px,62vw);aspect-ratio:1;transform:translateY(-50%);background:url('../img/banner/pattern-cakra.svg') center/contain no-repeat;pointer-events:none}
++.hx-hero5 .hx-deco::after{content:"";position:absolute;inset:-40% -60% -40% -10%;background:radial-gradient(circle at 1.4px 1.4px,rgba(255,255,255,.16) 1.2px,transparent 1.6px) 0 0/26px 26px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 60%);mask-image:linear-gradient(90deg,transparent,#000 60%);z-index:-1}
++.hx-hero5 .hx-hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center;padding-top:72px;padding-bottom:104px}
++.hx-hero5 h1{max-width:16ch;font-size:clamp(2.1rem,4.4vw,3.7rem)}
++.hx-hero5 .hx-hero-copy p{font-size:clamp(1.02rem,1.5vw,1.2rem);max-width:50ch}
++.hx-hero5 .hx-hero-photos{position:relative;aspect-ratio:1.18;max-width:640px;width:100%;justify-self:end}
++.hx-hero5 .ph{position:absolute;margin:0;border-radius:18px;overflow:hidden;border:5px solid rgba(255,255,255,.95);box-shadow:0 28px 60px rgba(0,0,0,.4);background:#13315c}
++.hx-hero5 .ph img{display:block;width:100%;height:100%;object-fit:cover}
++.hx-hero5 .ph-1{top:0;right:0;width:78%;aspect-ratio:4/3}
++.hx-hero5 .ph-2{bottom:0;left:0;width:58%;aspect-ratio:4/3;border-color:var(--yellow)}
++.hx-hero5 .hx-hero-photos::before{content:"";position:absolute;z-index:-1;right:-14px;top:-14px;width:46%;aspect-ratio:1;border-radius:22px;background:var(--green);opacity:.55}
++@media (prefers-reduced-motion:no-preference){.hx-hero5 .ph-1{animation:hxFloat 7s ease-in-out infinite}.hx-hero5 .ph-2{animation:hxFloat 8s ease-in-out -3s infinite}}
++@keyframes hxFloat{50%{transform:translateY(-8px)}}
++@media (max-width:1024px){
++  .hx-hero5 .hx-hero-grid{grid-template-columns:1fr;padding-top:56px;padding-bottom:96px}
++  .hx-hero5 h1,.hx-hero5 .hx-hero-copy p{max-width:none}
++  .hx-hero5 .hx-hero-photos{justify-self:start;max-width:560px;aspect-ratio:1.45}
++  .hx-hero5 .hx-slide{min-height:0}.hx-hero5 .hx-sl-nav{display:none}
++  .hx-hero5 .hx-deco{width:90vw;right:-30%;top:30%;opacity:.7}
++}
++@media (max-width:560px){
++  .hx-hero5 .hx-hero-grid{padding-top:40px;padding-bottom:88px}
++  .hx-hero5 .hx-hero-photos{aspect-ratio:1.6}
++  .hx-hero5 .ph{border-width:3px;border-radius:12px}
++  .hx-hero5 .hx-cta .hx-btn{flex:1 1 100%}
++}
++.hx-hero5 .hx-dots{bottom:64px}
+diff --git a/assets/hseo/css/login.css b/assets/hseo/css/login.css
+index c8b2189..196ef96 100644
+--- a/assets/hseo/css/login.css
++++ b/assets/hseo/css/login.css
+@@ -127,3 +127,60 @@
+ .lg-result button:focus-visible{outline:3px solid #ffc20e;outline-offset:2px}
+ .lg-note{display:flex;gap:8px;align-items:flex-start;margin:0 0 20px;font-size:.88rem;color:#64748b}
+ a.lg-btn{text-decoration:none}
++
++/* ===== Login admin v2 (hanya halaman auth/login, scope .lg-v2) ===== */
++.lg-v2,.lg-v2 .lg-shell{background:#eef0f4}
++.lg-v2 .lg-shell{display:flex;align-items:center;justify-content:center;padding:24px}
++.v2-frame{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:1040px;min-height:620px;background:#fff;border:1px solid #e2e6ee;border-radius:18px;overflow:hidden;box-shadow:0 24px 60px -30px rgba(15,23,42,.35)}
++.v2-brand{position:relative;isolation:isolate;display:flex;flex-direction:column;padding:44px 48px 32px;color:#fff;overflow:hidden;background:var(--navy,#0b2545)}
++.v2-brand::before{content:"";position:absolute;z-index:-1;width:620px;height:620px;right:-260px;top:-300px;border-radius:50%;border:90px solid rgba(255,255,255,.035)}
++.v2-brand-top{display:flex;flex-direction:column;gap:6px}
++.v2-logo{max-height:44px;max-width:190px;width:auto;align-self:flex-start;background:#fff;padding:6px 10px;border-radius:8px}
++.v2-wordmark{font:800 1.45rem "Plus Jakarta Sans",sans-serif;display:inline-flex;align-items:center;gap:10px}
++.v2-tag{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:#aab6cc}
++.v2-brand-body{margin-top:56px}
++.v2-eyebrow{margin:0 0 14px;font:700 .72rem "Plus Jakarta Sans",sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#aab6cc}
++.v2-brand h1{margin:0 0 22px;font:400 clamp(2rem,3.4vw,2.75rem)/1.15 Inter,system-ui,sans-serif;letter-spacing:-.02em}
++.v2-brand h1 em{font-family:Georgia,"Times New Roman",serif;font-style:italic;color:#b9c6e0}
++.v2-lead{margin:0;color:#b9c6e0;line-height:1.9;font-size:.98rem}
++.v2-art{display:block;width:100%;max-width:340px;margin:auto auto 18px}
++.v2-brand-foot{display:flex;justify-content:space-between;gap:12px;padding-top:18px;border-top:1px solid rgba(255,255,255,.12);font-size:.8rem;color:#aab6cc}
++.v2-brand-foot span:last-child{letter-spacing:.2em}
++.v2-panel{display:flex;flex-direction:column;padding:36px 44px 32px}
++.v2-top,.v2-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.8rem;color:#64748b}
++.v2-top span{letter-spacing:.16em;text-transform:uppercase}
++.v2-top a{display:inline-flex;align-items:center;gap:6px;min-height:32px;color:#334155;text-decoration:none}
++.v2-top a:hover{text-decoration:underline}
++.v2-form{width:100%;max-width:350px;margin:auto;padding:40px 0}
++.v2-mlogo{display:none}
++.v2-kicker{margin:0 0 12px;font:700 .74rem "Plus Jakarta Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#64748b}
++.v2-form h2{margin:0 0 14px;font:800 2.1rem/1.15 "Plus Jakarta Sans",sans-serif;letter-spacing:-.02em;color:var(--navy,#0b2545)}
++.v2-sub{margin:0 0 30px;color:#475569}
++.v2-note{display:flex;justify-content:center;align-items:center;gap:8px;margin:22px 0 0;font-size:.82rem;color:#64748b}
++.v2-foot{margin-top:auto}
++@media (max-width:991px){
++  .v2-frame{grid-template-columns:1fr;max-width:420px;min-height:0;border-radius:28px}
++  .v2-brand{display:none}
++  .v2-panel{padding:28px 28px 26px}
++  .v2-form{padding:28px 0 30px}
++  .v2-mlogo{display:block;margin-bottom:28px}
++  .v2-mlogo img{max-height:40px;max-width:180px;width:auto;display:block}
++  .v2-mlogo span{font:800 1.4rem "Plus Jakarta Sans",sans-serif;color:var(--navy,#0b2545);display:inline-flex;gap:10px;align-items:center}
++  .v2-form h2{font-size:1.85rem}
++  .v2-foot span:last-child{display:none}
++}
++@media (max-width:480px){.lg-v2 .lg-shell{padding:14px}.v2-panel{padding:22px 20px}}
++
++/* Baris opsi login: "Ingat saya" kiri, "Lupa password?" kanan */
++.lg-opts{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-4px 0 22px}
++.lg-opts a{display:inline-flex;align-items:center;min-height:24px;font-size:.85rem;font-weight:600;color:#0b6b3a;text-decoration:none;border-radius:4px}
++.lg-opts a:hover{text-decoration:underline}
++.lg-check{display:inline-flex;align-items:center;gap:8px;min-height:24px;font-size:.88rem;color:#334155;cursor:pointer;user-select:none}
++.lg-check input{width:18px;height:18px;margin:0;accent-color:var(--navy,#0b2545);cursor:pointer}
++.lg-check input:focus-visible,.lg-opts a:focus-visible{outline:2px solid var(--navy,#0b2545);outline-offset:2px}
++
++/* Lupa password (v2) */
++.v2-steps{list-style:none;margin:30px 0 0;padding:0;display:grid;gap:12px;counter-reset:s}
++.v2-steps li{display:flex;align-items:center;gap:12px;font-size:.92rem;color:#d3dcea}
++.v2-steps b{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.25);font:700 .72rem "Plus Jakarta Sans",sans-serif;color:var(--yellow,#ffc20e)}
++.v2-icon{width:52px;height:52px;display:grid;place-items:center;margin-bottom:18px;border-radius:14px;background:#eef2f8;color:var(--navy,#0b2545);font-size:1.25rem}
+diff --git a/assets/hseo/favicon/apple-touch-icon.png b/assets/hseo/favicon/apple-touch-icon.png
+index 3fed956..9518d54 100644
+Binary files a/assets/hseo/favicon/apple-touch-icon.png and b/assets/hseo/favicon/apple-touch-icon.png differ
+diff --git a/assets/hseo/favicon/favicon.ico b/assets/hseo/favicon/favicon.ico
+index db76366..e71db32 100644
+Binary files a/assets/hseo/favicon/favicon.ico and b/assets/hseo/favicon/favicon.ico differ
+diff --git a/assets/hseo/favicon/icon-16.png b/assets/hseo/favicon/icon-16.png
+index ac8e409..487300e 100644
+Binary files a/assets/hseo/favicon/icon-16.png and b/assets/hseo/favicon/icon-16.png differ
+diff --git a/assets/hseo/favicon/icon-192.png b/assets/hseo/favicon/icon-192.png
+index b05173b..e15cfb4 100644
+Binary files a/assets/hseo/favicon/icon-192.png and b/assets/hseo/favicon/icon-192.png differ
+diff --git a/assets/hseo/favicon/icon-32.png b/assets/hseo/favicon/icon-32.png
+index ee5739a..822ffbf 100644
+Binary files a/assets/hseo/favicon/icon-32.png and b/assets/hseo/favicon/icon-32.png differ
+diff --git a/assets/hseo/favicon/icon-48.png b/assets/hseo/favicon/icon-48.png
+index 87d2d8f..c8bb1b9 100644
+Binary files a/assets/hseo/favicon/icon-48.png and b/assets/hseo/favicon/icon-48.png differ
+diff --git a/assets/hseo/favicon/icon-512.png b/assets/hseo/favicon/icon-512.png
+index f6e0538..d31bc84 100644
+Binary files a/assets/hseo/favicon/icon-512.png and b/assets/hseo/favicon/icon-512.png differ
+diff --git a/assets/hseo/favicon/site.webmanifest b/assets/hseo/favicon/site.webmanifest
+index 5ee90e5..08e05f4 100644
+--- a/assets/hseo/favicon/site.webmanifest
++++ b/assets/hseo/favicon/site.webmanifest
+@@ -1 +1 @@
+-{"name":"HSEO","short_name":"HSEO","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}],"theme_color":"#0b2545","background_color":"#ffffff","display":"browser"}
++{"name":"Cakra Training Center","short_name":"CTC","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}],"theme_color":"#0b2545","background_color":"#ffffff","display":"browser"}
+diff --git a/assets/hseo/img/placeholder.svg b/assets/hseo/img/placeholder.svg
+index 7301467..951e9ea 100755
+--- a/assets/hseo/img/placeholder.svg
++++ b/assets/hseo/img/placeholder.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#13315c"/><stop offset="1" stop-color="#0b2545"/></linearGradient></defs><rect width="640" height="400" fill="url(#g)"/><g fill="none" stroke="#1e9e5a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity=".55"><path d="M320 120l90 36v70c0 52-38 86-90 104-52-18-90-52-90-104v-70z"/><path d="M280 220l30 30 54-60"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#13315c"/><stop offset="1" stop-color="#0b2545"/></linearGradient></defs><rect width="600" height="800" fill="url(#g)"/><g fill="none" stroke="#1e9e5a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".6" transform="translate(300 400) scale(1.25) translate(-320 -200)"><path d="M320 120l90 36v70c0 52-38 86-90 104-52-18-90-52-90-104v-70z"/><path d="M280 220l30 30 54-60"/></g><text x="300" y="640" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="26" font-weight="600" fill="#fff" opacity=".6">Flyer belum tersedia</text></svg>

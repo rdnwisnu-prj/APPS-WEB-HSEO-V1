@@ -45,12 +45,13 @@ class Pendaftar extends Admin_Controller
         $data['count'] = $this->Pendaftaran_model->countByStatus();
         $qs = http_build_query(['status' => $status, 'training' => $idT ?: '', 'q' => $q, 'jadwal' => $idJ ?: '']);
         $data['page_actions'] = '<a class="btn btn-outline-success" href="' . base_url('Admin/Pendaftar/export?format=xlsx&' . $qs) . '"><i class="ti ti-file-spreadsheet"></i> Export Excel</a> '
-            . '<a class="btn btn-outline-light border" href="' . base_url('Admin/Pendaftar/export?format=csv&' . $qs) . '"><i class="ti ti-download"></i> CSV</a>';
+            . '<a class="btn btn-outline-light shadow" href="' . base_url('Admin/Pendaftar/export?format=csv&' . $qs) . '"><i class="ti ti-download"></i> CSV</a>';
         $this->page('admin_v2/pendaftar/index', $data, 'Pendaftar');
     }
 
     public function detail($id = 0)
     {
+        $this->Pendaftaran_model->expireHold();
         $row = $this->Pendaftaran_model->getById($id);
         if (!$row) {
             show_404();
@@ -105,13 +106,14 @@ class Pendaftar extends Admin_Controller
 
     public function export()
     {
+        $this->Pendaftaran_model->expireHold();
         [$status, $idT, $q, $idJ] = $this->filters();
         $rows = $this->Pendaftaran_model->search($status, $idT, $q, $idJ);
         $head = ['Kode', 'Tanggal Daftar', 'Nama Lengkap', 'NIK', 'Tempat Lahir', 'Tanggal Lahir', 'Jenis Kelamin', 'Pendidikan Terakhir', 'Alamat', 'Email', 'Telepon/WA', 'Perusahaan', 'Jabatan', 'Kota', 'Pelatihan', 'Batch', 'Jumlah', 'Pembayaran', 'Status', 'Catatan'];
         $data = [$head];
         foreach ($rows as $r) {
             $data[] = [$r['kode_reg'], $r['created_at'], $r['nama'], $r['nik'], $r['tempat_lahir'], $r['tgl_lahir'], $r['jenis_kelamin'] === 'L' ? 'Laki-laki' : ($r['jenis_kelamin'] === 'P' ? 'Perempuan' : ''), $r['pendidikan'], $r['alamat'], $r['email'], $r['telp'], $r['perusahaan'], $r['jabatan'], $r['kota'], $r['judul_training'],
-                $r['tgl_mulai'] ? rentang_tgl($r['tgl_mulai'], $r['tgl_selesai']) : '', $r['jumlah_peserta'], strtoupper($r['metode_bayar']), $r['status'], $r['catatan']];
+                $r['tgl_mulai'] ? rentang_tgl($r['tgl_mulai'], $r['tgl_selesai']) : '', $r['jumlah_peserta'], strtoupper($r['metode_bayar']), reg_status_label($r['status']), $r['catatan']];
         }
         $nama = 'peserta' . ($idJ ? '-batch' . $idJ : '') . '-' . date('Ymd-His');
         if ($this->input->get('format') === 'csv') {

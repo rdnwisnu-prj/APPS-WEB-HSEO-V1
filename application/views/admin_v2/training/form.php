@@ -3,7 +3,7 @@
     <div class="row">
         <div class="col-12 col-lg-8">
             <div class="card">
-                <div class="card-header border-bottom"><h5 class="card-title mb-0">Informasi Pelatihan</h5></div>
+                <div class="card-header"><h5 class="card-title mb-0">Informasi Pelatihan</h5></div>
                 <div class="card-body"><div class="row g-3">
                     <?= f_input('judul_training', 'Judul', $row, ['required' => 1]) ?>
                     <?= f_select('id_kategori', 'Kategori', $kategori, $row, ['required' => 1, 'col' => 6, 'empty' => '— pilih —']) ?>
@@ -20,7 +20,7 @@
         </div>
         <div class="col-12 col-lg-4">
             <div class="card">
-                <div class="card-header border-bottom"><h5 class="card-title mb-0">Pengaturan</h5></div>
+                <div class="card-header"><h5 class="card-title mb-0">Pengaturan</h5></div>
                 <div class="card-body"><div class="row g-3">
                     <?= f_input('durasi', 'Durasi', $row, ['col' => 6, 'attr' => 'placeholder="5 hari"']) ?>
                     <?= f_select('metode', 'Metode', ['offline' => 'Offline', 'online' => 'Online', 'hybrid' => 'Blended'], $row, ['col' => 6, 'default' => 'offline']) ?>
@@ -31,7 +31,7 @@
                 </div></div>
             </div>
             <div class="card">
-                <div class="card-header border-bottom"><h5 class="card-title mb-0">Harga (Rp)</h5></div>
+                <div class="card-header"><h5 class="card-title mb-0">Harga (Rp)</h5></div>
                 <div class="card-body"><div class="row g-3">
                     <?= f_input('harga_normal', 'Harga normal', $row, ['type' => 'number', 'attr' => 'min="0"']) ?>
                     <?= f_input('harga_earlybird', 'Harga early bird', $row, ['type' => 'number', 'attr' => 'min="0"']) ?>
@@ -39,7 +39,7 @@
                 </div></div>
             </div>
             <div class="card">
-                <div class="card-header border-bottom"><h5 class="card-title mb-0">Gambar</h5></div>
+                <div class="card-header"><h5 class="card-title mb-0">Gambar</h5></div>
                 <div class="card-body"><div class="row g-3">
                     <?= f_file('gambar', 'Gambar utama', $row['gambar'] ?? '', 'training') ?>
                 </div></div>
@@ -48,6 +48,6 @@
     </div>
     <div class="d-flex gap-2 mb-4">
         <button class="btn btn-primary" type="submit">Simpan</button>
-        <a class="btn btn-outline-light border" href="<?= base_url('Admin/Training') ?>">Batal</a>
+        <a class="btn btn-light" href="<?= base_url('Admin/Training') ?>">Batal</a>
     </div>
 </form>

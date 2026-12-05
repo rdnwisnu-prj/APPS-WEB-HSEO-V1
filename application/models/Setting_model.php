@@ -17,7 +17,8 @@ class Setting_model extends CI_Model
 
     public function getAdmin($id_admin)
     {
-        return $this->db->get_where('tab_admin', ['id_admin' => $id_admin])->row_array();
+        // Sesi admin menyimpan id_user (login via tab_user)
+        return $this->db->get_where('tab_user', ['id_user' => (int) $id_admin])->row_array();
     }
 
     public function getMetaData($pageName)

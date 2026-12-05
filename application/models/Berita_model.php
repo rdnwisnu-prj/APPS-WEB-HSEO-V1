@@ -5,9 +5,9 @@ class Berita_model extends CI_Model
 {
     public function getData()
     {
-        $this->db->select('tab_berita_detail.*, tab_admin.nama, tab_berita_tags.nama_tags');
+        $this->db->select('tab_berita_detail.*, tab_user.nama, tab_berita_tags.nama_tags');
         $this->db->from('tab_berita_detail');
-        $this->db->join('tab_admin', 'tab_admin.id_admin = tab_berita_detail.admin_id', 'left');
+        $this->db->join('tab_user', 'tab_user.id_user = tab_berita_detail.admin_id', 'left');
         $this->db->join('tab_berita_tags', 'tab_berita_tags.id_tags = tab_berita_detail.tags_id', 'left');
         return $this->db->get()->result_array();
     }
@@ -19,9 +19,9 @@ class Berita_model extends CI_Model
     
     public function getDetailBeritaById($id)
     {
-        $this->db->select('tab_berita_detail.*, tab_admin.nama, tab_berita_tags.nama_tags');
+        $this->db->select('tab_berita_detail.*, tab_user.nama, tab_berita_tags.nama_tags');
         $this->db->from('tab_berita_detail');
-        $this->db->join('tab_admin', 'tab_admin.id_admin = tab_berita_detail.admin_id', 'left');
+        $this->db->join('tab_user', 'tab_user.id_user = tab_berita_detail.admin_id', 'left');
         $this->db->join('tab_berita_tags', 'tab_berita_tags.id_tags = tab_berita_detail.tags_id', 'left');
         $this->db->where('tab_berita_detail.id_berita', $id);
 
@@ -75,11 +75,11 @@ class Berita_model extends CI_Model
     public function getBerita($limit, $start)
     {
         // Pilih kolom yang diperlukan
-        $this->db->select('tab_berita_detail.*, tab_admin.nama, tab_berita_tags.nama_tags');
+        $this->db->select('tab_berita_detail.*, tab_user.nama, tab_berita_tags.nama_tags');
         // Tentukan tabel utama
         $this->db->from('tab_berita_detail');
-        // Lakukan join dengan tabel tab_admin dan tab_berita_tags
-        $this->db->join('tab_admin', 'tab_admin.id_admin = tab_berita_detail.admin_id', 'left');
+        // Lakukan join dengan tabel tab_user dan tab_berita_tags
+        $this->db->join('tab_user', 'tab_user.id_user = tab_berita_detail.admin_id', 'left');
         $this->db->join('tab_berita_tags', 'tab_berita_tags.id_tags = tab_berita_detail.tags_id', 'left');
         
         // Terapkan limit dan offset untuk pagination
@@ -106,9 +106,9 @@ class Berita_model extends CI_Model
         $offset = ($page - 1) * $items_per_page;
 
         // Select berita dan jumlah komentar
-        $this->db->select('tab_berita_detail.*, (SELECT COUNT(*) FROM tab_berita_komentar WHERE tab_berita_komentar.berita_id = tab_berita_detail.id_berita) as total_comments, tab_admin.nama, tab_berita_tags.nama_tags');
+        $this->db->select('tab_berita_detail.*, (SELECT COUNT(*) FROM tab_berita_komentar WHERE tab_berita_komentar.berita_id = tab_berita_detail.id_berita) as total_comments, tab_user.nama, tab_berita_tags.nama_tags');
         $this->db->from('tab_berita_detail');
-        $this->db->join('tab_admin', 'tab_admin.id_admin = tab_berita_detail.admin_id', 'left');
+        $this->db->join('tab_user', 'tab_user.id_user = tab_berita_detail.admin_id', 'left');
         $this->db->join('tab_berita_tags', 'tab_berita_tags.id_tags = tab_berita_detail.tags_id', 'left');
         $this->db->limit($items_per_page, $offset);
         $this->db->order_by('tgl_pub_berita', 'DESC');
@@ -118,10 +118,10 @@ class Berita_model extends CI_Model
     // Model: Berita_model.php
     public function getLatestNews()
     {
-        $this->db->select('tab_berita_detail.*, tab_admin.nama, tab_berita_tags.nama_tags, 
+        $this->db->select('tab_berita_detail.*, tab_user.nama, tab_berita_tags.nama_tags, 
                           (SELECT COUNT(*) FROM tab_berita_komentar WHERE tab_berita_komentar.berita_id = tab_berita_detail.id_berita) as total_comments');
         $this->db->from('tab_berita_detail');
-        $this->db->join('tab_admin', 'tab_admin.id_admin = tab_berita_detail.admin_id', 'left');
+        $this->db->join('tab_user', 'tab_user.id_user = tab_berita_detail.admin_id', 'left');
         $this->db->join('tab_berita_tags', 'tab_berita_tags.id_tags = tab_berita_detail.tags_id', 'left');
         $this->db->order_by('tab_berita_detail.tgl_pub_berita', 'DESC');
         $this->db->limit(1);
@@ -131,10 +131,10 @@ class Berita_model extends CI_Model
     
     public function getOlderNewsExcluding($exclude_id, $limit = 5)
     {
-        $this->db->select('tab_berita_detail.*, tab_admin.nama, tab_berita_tags.nama_tags, 
+        $this->db->select('tab_berita_detail.*, tab_user.nama, tab_berita_tags.nama_tags, 
                           (SELECT COUNT(*) FROM tab_berita_komentar WHERE tab_berita_komentar.berita_id = tab_berita_detail.id_berita) as total_comments');
         $this->db->from('tab_berita_detail');
-        $this->db->join('tab_admin', 'tab_admin.id_admin = tab_berita_detail.admin_id', 'left');
+        $this->db->join('tab_user', 'tab_user.id_user = tab_berita_detail.admin_id', 'left');
         $this->db->join('tab_berita_tags', 'tab_berita_tags.id_tags = tab_berita_detail.tags_id', 'left');
         $this->db->where('tab_berita_detail.id_berita !=', $exclude_id);
         $this->db->order_by('tab_berita_detail.tgl_pub_berita', 'DESC');
@@ -184,11 +184,11 @@ class Berita_model extends CI_Model
             tab_berita_komentar_replay.*,
             tab_member.nama_member,
             tab_member.logo_perusahaan,
-            tab_admin.nama AS admin_nama
+            tab_user.nama AS admin_nama
         ');
         $this->db->from('tab_berita_komentar_replay');
         $this->db->join('tab_member', 'tab_berita_komentar_replay.member_id = tab_member.id_member', 'left');
-        $this->db->join('tab_admin', 'tab_berita_komentar_replay.admin_id = tab_admin.id_admin', 'left');
+        $this->db->join('tab_user', 'tab_berita_komentar_replay.admin_id = tab_user.id_user', 'left');
         $this->db->order_by('tab_berita_komentar_replay.tgl_replay', 'ASC');
         return $this->db->get()->result_array();
     }
@@ -206,9 +206,9 @@ class Berita_model extends CI_Model
 
         $this->db->select('tab_berita_detail.*, 
                         (SELECT COUNT(*) FROM tab_berita_komentar WHERE tab_berita_komentar.berita_id = tab_berita_detail.id_berita) as total_comments, 
-                        tab_admin.nama, tab_berita_tags.nama_tags');
+                        tab_user.nama, tab_berita_tags.nama_tags');
         $this->db->from('tab_berita_detail');
-        $this->db->join('tab_admin', 'tab_admin.id_admin = tab_berita_detail.admin_id', 'left');
+        $this->db->join('tab_user', 'tab_user.id_user = tab_berita_detail.admin_id', 'left');
         $this->db->join('tab_berita_tags', 'tab_berita_tags.id_tags = tab_berita_detail.tags_id', 'left');
         $this->db->like('judul_berita', $keyword);
         $this->db->limit($items_per_page, $offset);

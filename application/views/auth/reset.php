@@ -4,7 +4,7 @@ $konfig = [];
 $CI->load->model('Setting_model');
 $s = $CI->Setting_model->getSetting();
 $konfig = is_array($s) ? $s : [];
-$nama  = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'HSEO';
+$nama  = !empty($konfig['nama_web']) ? $konfig['nama_web'] : 'Cakra Training Center';
 $logo  = (!empty($konfig['logo']) && is_file(FCPATH . 'uploads/img/' . $konfig['logo'])) ? base_url('uploads/img/' . $konfig['logo']) : '';
 $icon  = (!empty($konfig['icon']) && is_file(FCPATH . 'uploads/img/' . $konfig['icon'])) ? base_url('uploads/img/' . $konfig['icon']) : '';
 $flash = $this->session->flashdata('flash');

@@ -60,7 +60,7 @@ class Dokumentasi extends Admin_Konten_Controller
     {
         $g = $this->album($id);
         $data = ['galeri' => $g, 'fotos' => $this->db->order_by('id_foto', 'DESC')->get_where('tab_foto_galeri', ['galeri_id' => $g['id']])->result_array()];
-        $data['page_actions'] = '<a class="btn btn-outline-light border" href="' . base_url('Admin/Dokumentasi') . '"><i class="ti ti-arrow-left"></i> Kembali</a>';
+        $data['page_actions'] = '<a class="btn btn-outline-light shadow" href="' . base_url('Admin/Dokumentasi') . '"><i class="ti ti-arrow-left"></i> Kembali</a>';
         $this->page('admin_v2/dokumentasi/foto', $data, 'Kelola Foto: ' . $g['nama_galeri']);
     }
 

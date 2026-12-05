@@ -1,11 +1,11 @@
 <?php
-/** Shell admin lama: memakai layout yang sama dengan Setting/* dan admin_v2. */
+/** Shell admin modul lama: memakai layout Sales-CRM yang sama dengan admin_v2 dan Setting/*. */
 $ci = get_instance();
 $judul = isset($heading) ? $heading : ucfirst((string) $ci->uri->segment(2));
-$this->load->view('templates/header', ['title' => $judul . ' | Admin HSEO']);
-$this->load->view('templates/sidebar');
+$this->load->view('templates/header', ['title' => $judul . ' | Admin Cakra Training Center', 'page_title' => $judul]);
+$this->load->view('templates/sidebar', ['page_title' => $judul]); 
 ?>
-        <div class="page-wrapper">
-            <?php if ($this->session->flashdata('flash')) : ?><div class="flash-data" data-flashdata="<?= html_escape($this->session->flashdata('flash')) ?>"></div><?php endif; ?>
-            <?php if ($this->session->flashdata('error')) : ?><div class="flash-failed" data-flashdata="<?= html_escape($this->session->flashdata('error')) ?>"></div><?php endif; ?>
-            <div class="content pb-0 legacy-admin">
+<?php if ($this->session->flashdata('flash')) : ?><div class="flash-data"
+    data-flashdata="<?= html_escape($this->session->flashdata('flash')) ?>" hidden></div><?php endif; ?>
+<?php if ($this->session->flashdata('error')) : ?><div class="flash-failed"
+    data-flashdata="<?= html_escape($this->session->flashdata('error')) ?>" hidden></div><?php endif; ?>

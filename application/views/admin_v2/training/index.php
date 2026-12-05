@@ -1,8 +1,8 @@
 <div class="card">
-    <div class="card-header border-bottom"><h5 class="card-title mb-0">Data Pelatihan</h5></div>
+    <div class="card-header"><h5 class="card-title mb-0">Data Pelatihan</h5></div>
     <div class="card-body">
-        <table id="general" class="table nowrap dt-responsive align-middle table-hover bordered-table" style="width:100%">
-            <thead>
+        <div class="table-responsive"><table id="general" class="table table-nowrap">
+            <thead class="thead-light">
                 <tr>
                     <th class="text-center" style="width:5%">No</th>
                     <th></th>
@@ -19,11 +19,11 @@
                     <tr>
                         <td><?= $no++ ?></td>
                         <td><img class="thumb-sm" src="<?= img_training($r['gambar']) ?>" alt=""></td>
-                        <td><div class="fw-semibold"><?= html_escape($r['judul_training']) ?></div><div class="text-muted fs-12"><?= html_escape($r['slug_training']) ?></div></td>
+                        <td><div class="fw-semibold"><?= html_escape($r['judul_training']) ?></div><div class="small text-muted"><?= html_escape($r['slug_training']) ?></div></td>
                         <td><?= html_escape($r['nama_kategori']) ?></td>
                         <td><?= html_escape($r['sertifikasi']) ?></td>
                         <td><?= $h ? rupiah($h['aktif']) . ($h['earlybird'] ? ' <span class="badge badge-soft-warning">EB</span>' : '') : '<span class="text-muted">-</span>' ?></td>
-                        <td><?= badge_aktif($r['aktif']) ?><?= $r['unggulan'] ? ' <span class="badge badge-soft-orange">Unggulan</span>' : '' ?></td>
+                        <td><?= badge_aktif($r['aktif']) ?><?= $r['unggulan'] ? ' <span class="badge badge-soft-info">Unggulan</span>' : '' ?></td>
                         <td class="text-center"><?= aksi_ubah_hapus(
                             base_url('Admin/Training/form/' . $r['id_training']),
                             base_url('Admin/Training/delete/' . $r['id_training']),
@@ -32,6 +32,6 @@
                     </tr>
                 <?php endforeach; ?>
             </tbody>
-        </table>
+        </table></div>
     </div>
 </div>

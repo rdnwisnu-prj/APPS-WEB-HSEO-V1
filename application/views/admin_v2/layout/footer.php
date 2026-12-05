@@ -1,5 +1,1 @@
-            </div>
-            <!-- /content -->
-        </div>
-        <!-- /page-wrapper -->
-<?php $this->load->view('templates/footer'); ?>
+<?php $this->load->view('templates/footer', isset($use_apexchart) ? ['use_apexchart' => $use_apexchart] : []); ?>

@@ -5,6 +5,7 @@ class Testimonial extends Admin_Konten_Controller
 {
     protected $key = 'testimonial';
     protected $judul = 'Testimoni';
+    protected $offcanvas = true;
     protected $imgField = 'foto';
     protected $imgFolder = 'testimonial';
     protected $cols = [['Nama', 'nama'], ['Perusahaan', 'perusahaan'], ['Rating', 'rating'], ['Aktif', 'aktif']];

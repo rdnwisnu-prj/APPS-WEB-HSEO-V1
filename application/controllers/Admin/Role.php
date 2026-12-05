@@ -20,7 +20,7 @@ class Role extends Admin_Controller
     public function index()
     {
         $this->shell('admin_v2/setting/role', [
-            'title'     => 'Admin HSEO | Setting Role',
+            'title'     => 'Admin Cakra Training Center | Setting Role',
             'header'    => 'Setting & Report',
             'subheader' => 'Role & Access',
             'roles'     => $this->role->getData(),

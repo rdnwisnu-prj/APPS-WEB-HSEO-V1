@@ -1,43 +1,23 @@
-<div class="main-content">
+    <?php if ($this->session->flashdata('flash')): ?>
+    <div class="flash-data" data-flashdata="<?= html_escape($this->session->flashdata('flash')); ?>" hidden></div>
+    <?php endif; ?>
 
-    <div class="page-content">
-        <div class="container-fluid">
+    <?php if ($this->session->flashdata('error')): ?>
+    <div class="flash-failed" data-flashdata="<?= html_escape($this->session->flashdata('error')); ?>" hidden></div>
+    <?php endif; ?>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap"><div><h4 class="mb-1">Departemen</h4><nav aria-label="breadcrumb"><ol class="breadcrumb mb-0 p-0"><li class="breadcrumb-item">Pengaturan</li><li class="breadcrumb-item active" aria-current="page">Departemen</li></ol></nav></div></div>
 
-            <?php if ($this->session->flashdata('flash')): ?>
-            <div class="flash-data" data-flashdata="<?= $this->session->flashdata('flash'); ?>"></div>
-            <?php endif; ?>
-
-            <?php if ($this->session->flashdata('error')): ?>
-            <div class="flash-failed" data-flashdata="<?= $this->session->flashdata('error'); ?>"></div>
-            <?php endif; ?>
-
-            <div class="row">
-                <div class="col-12">
-                    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
-                        <h4 class="mb-sm-0">Departemen</h4>
-
-                        <div class="page-title-right">
-                            <ol class="breadcrumb m-0">
-                                <li class="breadcrumb-item"><a href="javascript: void(0);">Pengaturan</a></li>
-                                <li class="breadcrumb-item active">Departemen</li>
-                            </ol>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-
-            <div class="row">
+<div class="row">
                 <div class="col-12 col-lg-9">
                     <div class="card">
                         <div class="card-header">
                             <h5 class="card-title mb-0">Data <?= $header;?></h5>
                         </div>
                         <div class="card-body">
-                            <table id="alternative-pagination"
-                                class="table nowrap dt-responsive align-middle table-hover bordered-table"
-                                style="width:100%">
-                                <thead>
+                            <div class="table-responsive">
+<table id="alternative-pagination"
+                                class="table table-nowrap">
+                                <thead class="thead-light">
                                     <tr>
                                         <th>No</th>
                                         <th>Nama Departemen</th>
@@ -54,14 +34,14 @@
                                         <td><?= $d['lokasi_dept']; ?></td>
                                         <td class="text-center">
                                             <a href="<?= base_url(); ?>Setting/Dept/edit/<?= $d['id_dept']; ?>"
-                                                class="btn btn-icon rounded-pill btn-edit btn-sm waves-effect waves-light"
+                                                class="btn btn-icon btn-sm btn-outline-light shadow btn-edit"
                                                 data-bs-toggle="tooltip" data-bs-placement="bottom" title="edit menu"><i
-                                                    class="ri-edit-box-line"></i>
+                                                    class="ti ti-pencil"></i>
                                             </a>
                                             <a href="<?= base_url('Setting/Dept/destroy/' . $d['id_dept']); ?>"
-                                                class="btn btn-icon rounded-pill btn-delete btn-sm waves-effect waves-light btn-destroy"
+                                                class="btn btn-icon btn-sm btn-outline-light shadow btn-delete btn-destroy"
                                                 data-bs-toggle="tooltip" data-bs-placement="bottom"
-                                                title="delete menu"><i class="ri-delete-bin-line"></i>
+                                                title="delete menu"><i class="ti ti-trash"></i>
                                             </a>
 
                                         </td>
@@ -69,13 +49,14 @@
                                     <?php endforeach; ?>
                                 </tbody>
                             </table>
+</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="col-12 col-lg-3">
                     <div class="card">
-                        <div class="card-header border-bottom d-flex align-items-center justify-content-between">
+                        <div class="card-header d-flex align-items-center justify-content-between">
                             <h5 class="card-title m-0"> <?= isset($edit_data) ? 'Edit' : 'Tambah' ?>
                                 <?php echo $header;?>
                             </h5>
@@ -94,7 +75,7 @@
                                     <label for="nama_dept" class="form-label">Nama Departemen <span class="text-danger">
                                             *</span></label>
                                     <input type="text" id="nama_dept" name="nama_dept"
-                                        class="form-control  <?= form_error('nama_dept') ? 'is-invalid' : '' ?>"
+                                        class="form-control <?= form_error('nama_dept') ? 'is-invalid' : '' ?>"
                                         placeholder="Enter Nama Departemen"
                                         value="<?= isset($edit_data) ? $edit_data['nama_dept'] : set_value('nama_dept') ?>" />
 
@@ -113,7 +94,7 @@
 
                                 <div class="mb-3">
                                     <div class="text-end">
-                                        <button type="submit" class="btn btn-custom me-2">
+                                        <button type="submit" class="btn btn-primary me-2">
                                             <?= isset($edit_data) ? 'Update' : 'Submit' ?>
                                         </button>
                                         <?php if(isset($edit_data)): ?>
@@ -126,5 +107,5 @@
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
+
+    

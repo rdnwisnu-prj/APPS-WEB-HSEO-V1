@@ -1,32 +1,30 @@
-<div class="page-wrapper">
-
     <?php if ($this->session->flashdata('flash')): ?>
-    <div class="flash-data" data-flashdata="<?= $this->session->flashdata('flash'); ?>"></div>
+    <div class="flash-data d-none" data-flashdata="<?= $this->session->flashdata('flash'); ?>"></div>
     <?php endif; ?>
 
     <?php if ($this->session->flashdata('error')): ?>
-    <div class="flash-failed" data-flashdata="<?= html_escape($this->session->flashdata('error')); ?>"></div>
+    <div class="flash-failed d-none" data-flashdata="<?= html_escape($this->session->flashdata('error')); ?>"></div>
     <?php endif; ?>
 
-    <div class="content pb-0">
-        <div class="mb-4">
-            <h4 class="mb-1"><?= $header;?></h4>
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
+        <div>
+            <h4 class="mb-1"><?= html_escape($header) ?></h4>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-0 p-0">
-                    <li class="breadcrumb-item"><a href="javascript: void(0);"><?= $header;?></a></li>
-                    <li class="breadcrumb-item"><a href="javascript: void(0);"><?= $subheader;?></a></li>
-                    <li class="breadcrumb-item active">Menu</li>
+                    <li class="breadcrumb-item"><a href="<?= base_url('Admin/Panel') ?>">Admin</a></li>
+                    <li class="breadcrumb-item">Pengaturan</li>
+                    <li class="breadcrumb-item active" aria-current="page">Menu</li>
                 </ol>
             </nav>
         </div>
-
-
+        <div class="gap-2 d-flex align-items-center flex-wrap"><a class="btn btn-primary js-oc" href="<?= base_url('Admin/Menu') ?>"><i class="ti ti-plus me-1"></i>Tambah Menu</a></div>
+    </div>
         <?php $this->load->view('admin_v2/setting/_tabs', ['tab' => 'menu']); ?>
         <div class="tab-content">
             <div class="row">
-                <div class="col-12 col-lg-4">
+                <div class="d-none" data-oc-source>
                     <div class="card">
-                        <div class="card-header border-bottom d-flex align-items-center justify-content-between">
+                        <div class="card-header d-flex align-items-center justify-content-between">
                             <h5 class="card-title m-0"> <?= isset($edit_data) ? 'Edit' : 'Tambah' ?>
                                 <?php echo $header;?>
                             </h5>
@@ -34,7 +32,7 @@
                         <div class="card-body">
                             <form
                                 action="<?= isset($edit_data) ? base_url('Admin/Menu/update') : base_url('Admin/Menu/create') ?>"
-                                method="post">
+                                method="post" data-oc-form data-oc-title="<?= isset($edit_data) ? 'Edit' : 'Tambah' ?> Menu"<?= (isset($edit_data) || !empty($errors)) ? ' data-oc-open' : '' ?>>
                                 <?php if(isset($edit_data)): ?>
                                 <input type="hidden" name="id_menu" value="<?= $edit_data['id_menu'] ?>">
                                 <?php endif; ?>
@@ -121,16 +119,16 @@
                                     <?php if(isset($edit_data)): ?>
                                     <div class="row">
                                         <div class="col-6">
-                                            <button type="submit" class="btn btn-custom w-100">Update</button>
+                                            <button type="submit" class="btn btn-primary w-100">Update</button>
                                         </div>
                                         <div class="col-6">
                                             <a href="<?= base_url('Admin/Menu') ?>"
-                                                class="btn btn-light w-100">Batal</a>
+                                                class="btn btn-light w-100" data-oc-cancel>Batal</a>
                                         </div>
                                     </div>
                                     <?php else: ?>
-                                    <button type="submit" class="btn btn-custom w-100"><i
-                                            class="ri ri-save-line align-bottom me-2"></i>
+                                    <button type="submit" class="btn btn-primary w-100"><i
+                                            class="ti ti-device-floppy me-2"></i>
                                         Submit</button>
                                     <?php endif; ?>
                                 </div>
@@ -138,16 +136,14 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-12 col-lg-8">
+                <div class="col-12">
                     <div class="card">
                         <div class="card-header">
                             <h5 class="card-title mb-0">Data <?= $header;?></h5>
                         </div>
                         <div class="card-body">
-                            <table id="general"
-                                class="table nowrap dt-responsive align-middle table-hover bordered-table"
-                                style="width:100%">
-                                <thead>
+                            <div class="table-responsive"><table id="general" class="table table-nowrap" style="width:100%">
+                                <thead class="thead-light">
                                     <tr>
                                         <th class="text-center" style="width: 5%;">No</th>
                                         <th>Header</th>
@@ -177,27 +173,27 @@
                                         </td>
                                         <td class="text-center">
                                             <div class="dropdown table-action">
-                                                <button class="action-icon btn btn-xs shadow btn-icon btn-outline-light"
+                                                <button class="btn btn-icon btn-sm btn-outline-light shadow"
                                                     type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                                     <i class="ti ti-dots-vertical"></i>
                                                 </button>
-                                                <ul class="dropdown-menu dropdown-menu-right">
+                                                <ul class="dropdown-menu dropdown-menu-end p-2">
                                                     <?php if ($menu['is_dropdown'] == 1): ?>
                                                     <li><a class="dropdown-item"
                                                             href="<?= base_url(); ?>Admin/Menu/Submenu/<?= $menu['id_menu']; ?>"><i
-                                                                class="ri-menu-line align-bottom me-2 text-muted"></i>
+                                                                class="ti ti-list me-2 "></i>
                                                             Submenu</a>
                                                     </li>
                                                     <?php endif; ?>
-                                                    <li><a class="dropdown-item"
+                                                    <li><a class="dropdown-item js-oc"
                                                             href="<?= base_url(); ?>Admin/Menu/edit/<?= $menu['id_menu']; ?>">
-                                                            <i class="ri-pencil-line align-bottom me-2 text-muted"></i>
+                                                            <i class="ti ti-pencil me-2 "></i>
                                                             Edit</a>
                                                     </li>
-                                                    <li><a class="dropdown-item btn-destroy"
+                                                    <li><a class="dropdown-item text-danger btn-destroy"
                                                             href="<?= base_url('Admin/Menu/destroy/' . $menu['id_menu']); ?>">
                                                             <i
-                                                                class="ri-delete-bin-line align-bottom me-2 text-muted"></i>Delete</a>
+                                                                class="ti ti-trash me-2 "></i>Delete</a>
                                                     </li>
                                                 </ul>
                                             </div>
@@ -205,10 +201,9 @@
                                     </tr>
                                     <?php endforeach; ?>
                                 </tbody>
-                            </table>
+                            </table></div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>

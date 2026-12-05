@@ -250,8 +250,8 @@ class Setting extends CI_Controller
                     $password_hash = password_hash($new_password, PASSWORD_DEFAULT);
     
                     $this->db->set('password', $password_hash);
-                    $this->db->where('username', $this->session->userdata('username'));
-                    $this->db->update('tab_admin');
+                    $this->db->where('id_user', (int) $this->session->userdata('id_admin'));
+                    $this->db->update('tab_user');
     
                     $this->session->set_flashdata('flash', 'Password Berhasil Diupdate');
                     redirect('Admin/Setting/UpdatePassword'); // Konsisten

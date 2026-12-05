@@ -1,5 +1,5 @@
 <div class="card">
-    <div class="card-header border-bottom"><h5 class="card-title mb-0">Impor jadwal dari Excel</h5></div>
+    <div class="card-header"><h5 class="card-title mb-0">Impor jadwal dari Excel</h5></div>
     <div class="card-body">
         <?php if ($entries === null) : ?>
         <div class="row g-4">
@@ -10,7 +10,7 @@
                     <label class="form-label">Tahun (dipakai bila judul sheet tidak memuat tahun)</label>
                     <input class="form-control mb-3" type="number" name="tahun" value="<?= date('Y') + 1 ?>" min="2020" max="2100">
                     <button class="btn btn-primary" type="submit"><i class="ti ti-eye"></i> Pratinjau</button>
-                    <a class="btn btn-outline-light border" href="<?= base_url('Admin/JadwalImport/template') ?>"><i class="ti ti-download"></i> Unduh template Hari 1-5</a>
+                    <a class="btn btn-outline-light shadow" href="<?= base_url('Admin/JadwalImport/template') ?>"><i class="ti ti-download"></i> Unduh template Hari 1-5</a>
                 </form>
             </div>
             <div class="col-lg-6">
@@ -25,18 +25,18 @@
         <?php else : ?>
             <?php foreach ($warn as $w) : ?><div class="alert alert-warning py-2 mb-2"><?= html_escape($w) ?></div><?php endforeach; ?>
             <?php $n = array_count_values(array_column($entries, 'status_impor')); ?>
-            <p><b><?= count($entries) ?></b> baris terbaca: <span class="badge bg-success"><?= $n['baru'] ?? 0 ?> baru</span> <span class="badge bg-info"><?= $n['training_baru'] ?? 0 ?> pelatihan baru</span> <span class="badge bg-secondary"><?= $n['duplikat'] ?? 0 ?> sudah ada</span></p>
+            <p><b><?= count($entries) ?></b> baris terbaca: <span class="badge badge-soft-success"><?= $n['baru'] ?? 0 ?> baru</span> <span class="badge badge-soft-info"><?= $n['training_baru'] ?? 0 ?> pelatihan baru</span> <span class="badge badge-soft-secondary"><?= $n['duplikat'] ?? 0 ?> sudah ada</span></p>
             <form method="post" action="<?= base_url('Admin/JadwalImport/commit') ?>">
                 <input type="hidden" name="token" value="<?= html_escape($token) ?>">
-                <div class="mb-2 d-flex gap-2"><button class="btn btn-primary" type="submit">Simpan yang dipilih</button><a class="btn btn-outline-light border" href="<?= base_url('Admin/JadwalImport') ?>">Batal</a>
+                <div class="mb-2 d-flex gap-2"><button class="btn btn-primary" type="submit">Simpan yang dipilih</button><a class="btn btn-light" href="<?= base_url('Admin/JadwalImport') ?>">Batal</a>
                     <label class="form-check ms-3 mb-0 align-self-center"><input class="form-check-input" type="checkbox" id="cekSemua" checked> <span class="form-check-label">Pilih semua</span></label></div>
-                <div class="table-responsive" style="max-height:60vh;overflow:auto"><table class="table table-sm table-hover align-middle no-dt">
-                    <thead style="position:sticky;top:0;background:#fff"><tr><th></th><th>Pelatihan</th><th>Program</th><th>Tanggal</th><th>Hari</th><th>Harga</th><th>Status</th></tr></thead><tbody>
+                <div class="table-responsive" style="max-height:60vh;overflow:auto"><table class="table table-sm table-nowrap no-dt">
+                    <thead class="thead-light"><tr><th></th><th>Pelatihan</th><th>Program</th><th>Tanggal</th><th>Hari</th><th>Harga</th><th>Status</th></tr></thead><tbody>
                     <?php foreach ($entries as $i => $e) : $dup = $e['status_impor'] === 'duplikat'; ?>
                         <tr class="<?= $dup ? 'text-muted' : '' ?>"><td><input class="form-check-input cek" type="checkbox" name="pilih[]" value="<?= $i ?>" <?= $dup ? '' : 'checked' ?>></td>
                             <td><?= html_escape($e['nama']) ?></td><td><?= html_escape($e['program']) ?></td><td><?= rentang_tgl($e['mulai'], $e['selesai']) ?></td><td><?= count($e['hari']) ?></td>
                             <td><?= $e['harga'] ? rupiah($e['harga']) : '-' ?></td>
-                            <td><?= ['baru' => '<span class="badge bg-success">Baru</span>', 'training_baru' => '<span class="badge bg-info">Pelatihan baru</span>', 'duplikat' => '<span class="badge bg-secondary">Sudah ada</span>'][$e['status_impor']] ?></td></tr>
+                            <td><?= ['baru' => '<span class="badge badge-soft-success">Baru</span>', 'training_baru' => '<span class="badge badge-soft-info">Pelatihan baru</span>', 'duplikat' => '<span class="badge badge-soft-secondary">Sudah ada</span>'][$e['status_impor']] ?></td></tr>
                     <?php endforeach; ?></tbody></table></div>
             </form>
             <script>document.getElementById('cekSemua').addEventListener('change',function(){document.querySelectorAll('.cek').forEach(function(c){c.checked=this.checked}.bind(this))});</script>

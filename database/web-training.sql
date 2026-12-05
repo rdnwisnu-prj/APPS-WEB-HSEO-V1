@@ -41,7 +41,7 @@ CREATE TABLE `tab_about_page` (
 
 LOCK TABLES `tab_about_page` WRITE;
 /*!40000 ALTER TABLE `tab_about_page` DISABLE KEYS */;
-INSERT INTO `tab_about_page` VALUES (1,'HSEO - Tentang Kami','HSEO, PT Cakra Mitra Sentosa, PJK3','Tentang HSEO, penyedia jasa K3 (PJK3) resmi Kemnaker RI.','Mitra Sehat Pekerja Indonesia','HSEO (Health, Safety, and Environmental Organizer) adalah perusahaan yang bergerak di bidang Jasa Keselamatan dan Kesehatan Kerja (PJK3) dengan penunjukan resmi dari Kementerian Ketenagakerjaan RI. Kami fokus menyediakan pelatihan dan pembinaan K3 untuk mendukung lingkungan kerja yang aman dan sehat.','Menjadi penyedia layanan pelatihan dan pembinaan K3 terdepan yang mendukung peningkatan kompetensi tenaga kerja Indonesia.','Menyediakan pelatihan K3 berkualitas dan sesuai regulasi. Meningkatkan kesadaran dan kemampuan pekerja dalam mencegah risiko kerja. Mendukung pencapaian zero accident di tempat kerja.');
+INSERT INTO `tab_about_page` VALUES (1,'Cakra Training Center - Tentang Kami','Cakra Training Center, PT Cakra Mitra Sentosa, PJK3','Tentang Cakra Training Center, penyedia jasa K3 (PJK3) resmi Kemnaker RI.','Mitra Sehat Pekerja Indonesia','Cakra Training Center (Health, Safety, and Environmental Organizer) adalah perusahaan yang bergerak di bidang Jasa Keselamatan dan Kesehatan Kerja (PJK3) dengan penunjukan resmi dari Kementerian Ketenagakerjaan RI. Kami fokus menyediakan pelatihan dan pembinaan K3 untuk mendukung lingkungan kerja yang aman dan sehat.','Menjadi penyedia layanan pelatihan dan pembinaan K3 terdepan yang mendukung peningkatan kompetensi tenaga kerja Indonesia.','Menyediakan pelatihan K3 berkualitas dan sesuai regulasi. Meningkatkan kesadaran dan kemampuan pekerja dalam mencegah risiko kerja. Mendukung pencapaian zero accident di tempat kerja.');
 /*!40000 ALTER TABLE `tab_about_page` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -68,38 +68,8 @@ CREATE TABLE `tab_access` (
 
 LOCK TABLES `tab_access` WRITE;
 /*!40000 ALTER TABLE `tab_access` DISABLE KEYS */;
-INSERT INTO `tab_access` VALUES (1065,1,42,0,1),(1066,1,43,0,1),(1067,1,44,0,1),(1068,1,45,0,1),(1069,1,46,0,1),(1070,1,47,0,1),(1071,1,48,0,1),(1072,1,49,0,1),(1074,1,51,0,1),(1075,1,52,0,1),(1076,1,53,0,1),(1077,1,54,0,1),(1078,1,55,0,1),(1079,1,56,0,1),(1080,1,57,0,1),(1081,1,58,0,1);
+INSERT INTO `tab_access` VALUES (1065,1,42,0,1),(1066,1,43,0,1),(1067,1,44,0,1),(1068,1,45,0,1),(1069,1,46,0,1),(1070,1,47,0,1),(1071,1,48,0,1),(1072,1,49,0,1),(1074,1,51,0,1),(1075,1,52,0,1),(1076,1,53,0,1),(1077,1,54,0,1),(1079,1,56,0,1),(1080,1,57,0,1),(1081,1,58,0,1);
 /*!40000 ALTER TABLE `tab_access` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `tab_admin`
---
-
-DROP TABLE IF EXISTS `tab_admin`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `tab_admin` (
-  `id_admin` int NOT NULL AUTO_INCREMENT,
-  `username` varchar(255) NOT NULL,
-  `email` varchar(255) NOT NULL,
-  `password` varchar(255) NOT NULL,
-  `nama` varchar(255) NOT NULL,
-  `photo` varchar(255) NOT NULL,
-  `role` varchar(255) NOT NULL,
-  `is_active` int NOT NULL,
-  PRIMARY KEY (`id_admin`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=latin1;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `tab_admin`
---
-
-LOCK TABLES `tab_admin` WRITE;
-/*!40000 ALTER TABLE `tab_admin` DISABLE KEYS */;
-INSERT INTO `tab_admin` VALUES (1,'administrator','admin@gmail.com','$2y$10$ZRVjS72DPwa64evbxi0aqeHnT1ZWDyQFRS9dxcWesplfFAc2yOuoW','Admin Gakeslab','','admin',1);
-/*!40000 ALTER TABLE `tab_admin` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -547,7 +517,7 @@ CREATE TABLE `tab_daftar_page` (
 
 LOCK TABLES `tab_daftar_page` WRITE;
 /*!40000 ALTER TABLE `tab_daftar_page` DISABLE KEYS */;
-INSERT INTO `tab_daftar_page` VALUES (1,'HSEO - Daftar Pelatihan','daftar pelatihan K3, HSEO','Form pendaftaran pelatihan K3 HSEO.');
+INSERT INTO `tab_daftar_page` VALUES (1,'Cakra Training Center - Daftar Pelatihan','daftar pelatihan K3, Cakra Training Center','Form pendaftaran pelatihan K3 Cakra Training Center.');
 /*!40000 ALTER TABLE `tab_daftar_page` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -574,7 +544,7 @@ CREATE TABLE `tab_foto_galeri` (
 
 LOCK TABLES `tab_foto_galeri` WRITE;
 /*!40000 ALTER TABLE `tab_foto_galeri` DISABLE KEYS */;
-INSERT INTO `tab_foto_galeri` VALUES (1,1,'1730748419_IMG_0697-min.JPG','foto',NULL),(2,1,'1730748461_IMG_0929-min.JPG','foto',NULL),(3,1,'1730771648_IMG_0712-min.JPG','foto',NULL),(4,1,'1730771681_IMG_0732-min.JPG','foto',NULL),(5,1,'1730772640_IMG_0810-min.JPG','foto',NULL),(6,1,'1730772651_IMG_0850-min.JPG','foto',NULL),(7,1,'1730772661_IMG_0647-min.JPG','foto',NULL),(10,2,'1730772788_IMG_5791-min.JPG','foto',NULL),(11,2,'1730772793_IMG_6843-min.JPG','foto',NULL),(12,2,'1730772801_IMG_6947-min.JPG','foto',NULL),(13,2,'1730772821_IMG_6967-min.JPG','foto',NULL),(14,2,'1730772829_Test1.JPG','foto',NULL),(15,3,'1731312108_IMG_20240604_155228_372-min.jpg','foto',NULL),(16,3,'1731312112_IMG_20240604_151259_313-min.jpg','foto',NULL),(17,3,'1731312132_IMG_20240604_150305_359-min.jpg','foto',NULL),(18,3,'1731312136_IMG_20240604_150008_2-min.jpg','foto',NULL),(19,3,'1731312141_IMG_20240604_160624_592-min.jpg','foto',NULL),(20,4,'1731312497_IMG_20240625_154426_665-min.jpg','foto',NULL),(21,4,'1731312501_IMG_20240625_154417_072-min.jpg','foto',NULL),(22,4,'1731312504_IMG_20240625_105244_310-min.jpg','foto',NULL),(23,5,'1731332283_Screenshot_(111).png','foto',NULL),(24,5,'1731332299_Screenshot_(110).png','foto',NULL),(25,6,'1733130104_WhatsApp_Image_2024-11-28_at_17_42_31.jpeg','foto',NULL),(26,6,'1733130112_WhatsApp_Image_2024-11-28_at_17_42_30.jpeg','foto',NULL),(27,6,'1733130122_WhatsApp_Image_2024-12-02_at_15_58_42.jpeg','foto',NULL),(28,6,'1733130135_WhatsApp_Image_2024-12-02_at_15_58_42_(1).jpeg','foto',NULL),(29,6,'1733130142_WhatsApp_Image_2024-12-02_at_15_58_43.jpeg','foto',NULL),(30,6,'1733130150_WhatsApp_Image_2024-12-02_at_15_58_43_(1).jpeg','foto',NULL),(31,6,'1733130159_WhatsApp_Image_2024-12-02_at_15_58_44.jpeg','foto',NULL),(32,6,'1733130166_WhatsApp_Image_2024-12-02_at_15_58_44_(1).jpeg','foto',NULL),(33,6,'1733130173_WhatsApp_Image_2024-12-02_at_15_58_46.jpeg','foto',NULL),(34,6,'1733130183_WhatsApp_Image_2024-12-02_at_15_58_47.jpeg','foto',NULL),(35,6,'1733130193_WhatsApp_Image_2024-12-02_at_15_58_47_(1).jpeg','foto',NULL),(36,6,'1733130200_WhatsApp_Image_2024-12-02_at_15_58_47_(2).jpeg','foto',NULL),(37,6,'1733130208_WhatsApp_Image_2024-12-02_at_15_58_47_(3).jpeg','foto',NULL),(38,6,'1733130214_WhatsApp_Image_2024-12-02_at_15_58_47_(4).jpeg','foto',NULL),(39,6,'1733130224_WhatsApp_Image_2024-12-02_at_15_58_48.jpeg','foto',NULL),(40,6,'1733130237_WhatsApp_Image_2024-12-02_at_15_58_48_(1).jpeg','foto',NULL),(41,6,'1733130247_WhatsApp_Image_2024-12-02_at_15_58_48_(2).jpeg','foto',NULL),(42,6,'1733130254_WhatsApp_Image_2024-12-02_at_15_58_49.jpeg','foto',NULL),(43,6,'1733130261_WhatsApp_Image_2024-12-02_at_15_58_49_(1).jpeg','foto',NULL),(44,6,'1733130267_WhatsApp_Image_2024-12-02_at_15_58_50.jpeg','foto',NULL),(45,6,'1733130274_WhatsApp_Image_2024-12-02_at_15_58_50_(1).jpeg','foto',NULL),(46,6,'1733130284_WhatsApp_Image_2024-12-02_at_15_58_51.jpeg','foto',NULL),(47,3,'1733197030_WhatsApp_Image_2024-12-03_at_10_36_28.jpeg','foto',NULL),(48,3,'1733197037_WhatsApp_Image_2024-12-03_at_10_36_28_(1).jpeg','foto',NULL),(49,3,'1733197045_WhatsApp_Image_2024-12-03_at_10_36_28_(2).jpeg','foto',NULL),(50,4,'1733197196_WhatsApp_Image_2024-12-03_at_10_39_11.jpeg','foto',NULL),(51,4,'1733197208_WhatsApp_Image_2024-12-03_at_10_39_11_(3).jpeg','foto',NULL),(52,4,'1733197215_WhatsApp_Image_2024-12-03_at_10_39_11_(4).jpeg','foto',NULL),(53,7,'1733276405_WhatsApp_Image_2024-12-04_at_08_38_15.jpeg','foto',NULL),(54,7,'1733276414_WhatsApp_Image_2024-12-04_at_08_38_01.jpeg','foto',NULL),(55,7,'1733276422_WhatsApp_Image_2024-12-04_at_08_38_01_(1).jpeg','foto',NULL),(56,7,'1733276433_WhatsApp_Image_2024-12-04_at_08_38_01_(2).jpeg','foto',NULL),(57,7,'1733276441_WhatsApp_Image_2024-12-04_at_08_38_01_(3).jpeg','foto',NULL),(58,7,'1733276451_WhatsApp_Image_2024-12-04_at_08_38_01_(4).jpeg','foto',NULL),(59,7,'1733276458_WhatsApp_Image_2024-12-04_at_08_38_01_(5).jpeg','foto',NULL),(60,7,'1733276464_WhatsApp_Image_2024-12-04_at_08_38_01_(6).jpeg','foto',NULL),(61,7,'1733276472_WhatsApp_Image_2024-12-04_at_08_38_01_(7).jpeg','foto',NULL),(62,8,'1733276768_WhatsApp_Image_2024-12-04_at_08_43_21.jpeg','foto',NULL),(63,8,'1733276773_WhatsApp_Image_2024-12-04_at_08_43_21_(1).jpeg','foto',NULL),(64,8,'1733276780_WhatsApp_Image_2024-12-04_at_08_43_21_(2).jpeg','foto',NULL),(66,8,'1733276793_WhatsApp_Image_2024-12-04_at_08_43_21_(4).jpeg','foto',NULL),(67,8,'1733276800_WhatsApp_Image_2024-12-04_at_08_43_21_(5).jpeg','foto',NULL),(68,8,'1733276808_WhatsApp_Image_2024-12-04_at_08_43_21_(6).jpeg','foto',NULL),(69,8,'1733276814_WhatsApp_Image_2024-12-04_at_08_43_21_(7).jpeg','foto',NULL);
+INSERT INTO `tab_foto_galeri` VALUES (1,1,'1730748419_IMG_0697-min.JPG','foto',NULL),(2,1,'1730748461_IMG_0929-min.JPG','foto',NULL),(3,1,'1730771648_IMG_0712-min.JPG','foto',NULL),(4,1,'1730771681_IMG_0732-min.JPG','foto',NULL),(5,1,'1730772640_IMG_0810-min.JPG','foto',NULL),(6,1,'1730772651_IMG_0850-min.JPG','foto',NULL),(7,1,'1730772661_IMG_0647-min.JPG','foto',NULL),(10,2,'1730772788_IMG_5791-min.JPG','foto',NULL),(11,2,'1730772793_IMG_6843-min.JPG','foto',NULL),(12,2,'1730772801_IMG_6947-min.JPG','foto',NULL),(13,2,'1730772821_IMG_6967-min.JPG','foto',NULL),(14,2,'1730772829_Test1.JPG','foto',NULL),(15,3,'1731312108_IMG_20240604_155228_372-min.jpg','foto',NULL),(16,3,'1731312112_IMG_20240604_151259_313-min.jpg','foto',NULL),(17,3,'1731312132_IMG_20240604_150305_359-min.jpg','foto',NULL),(18,3,'1731312136_IMG_20240604_150008_2-min.jpg','foto',NULL),(19,3,'1731312141_IMG_20240604_160624_592-min.jpg','foto',NULL),(20,4,'1731312497_IMG_20240625_154426_665-min.jpg','foto',NULL),(21,4,'1731312501_IMG_20240625_154417_072-min.jpg','foto',NULL),(22,4,'1731312504_IMG_20240625_105244_310-min.jpg','foto',NULL),(23,5,'1731332283_Screenshot_(111).png','foto',NULL),(24,5,'1731332299_Screenshot_(110).png','foto',NULL),(26,6,'1733130112_WhatsApp_Image_2024-11-28_at_17_42_30.jpeg','foto',NULL),(27,6,'1733130122_WhatsApp_Image_2024-12-02_at_15_58_42.jpeg','foto',NULL),(28,6,'1733130135_WhatsApp_Image_2024-12-02_at_15_58_42_(1).jpeg','foto',NULL),(29,6,'1733130142_WhatsApp_Image_2024-12-02_at_15_58_43.jpeg','foto',NULL),(30,6,'1733130150_WhatsApp_Image_2024-12-02_at_15_58_43_(1).jpeg','foto',NULL),(31,6,'1733130159_WhatsApp_Image_2024-12-02_at_15_58_44.jpeg','foto',NULL),(32,6,'1733130166_WhatsApp_Image_2024-12-02_at_15_58_44_(1).jpeg','foto',NULL),(33,6,'1733130173_WhatsApp_Image_2024-12-02_at_15_58_46.jpeg','foto',NULL),(34,6,'1733130183_WhatsApp_Image_2024-12-02_at_15_58_47.jpeg','foto',NULL),(35,6,'1733130193_WhatsApp_Image_2024-12-02_at_15_58_47_(1).jpeg','foto',NULL),(36,6,'1733130200_WhatsApp_Image_2024-12-02_at_15_58_47_(2).jpeg','foto',NULL),(37,6,'1733130208_WhatsApp_Image_2024-12-02_at_15_58_47_(3).jpeg','foto',NULL),(38,6,'1733130214_WhatsApp_Image_2024-12-02_at_15_58_47_(4).jpeg','foto',NULL),(39,6,'1733130224_WhatsApp_Image_2024-12-02_at_15_58_48.jpeg','foto',NULL),(40,6,'1733130237_WhatsApp_Image_2024-12-02_at_15_58_48_(1).jpeg','foto',NULL),(41,6,'1733130247_WhatsApp_Image_2024-12-02_at_15_58_48_(2).jpeg','foto',NULL),(42,6,'1733130254_WhatsApp_Image_2024-12-02_at_15_58_49.jpeg','foto',NULL),(43,6,'1733130261_WhatsApp_Image_2024-12-02_at_15_58_49_(1).jpeg','foto',NULL),(44,6,'1733130267_WhatsApp_Image_2024-12-02_at_15_58_50.jpeg','foto',NULL),(45,6,'1733130274_WhatsApp_Image_2024-12-02_at_15_58_50_(1).jpeg','foto',NULL),(46,6,'1733130284_WhatsApp_Image_2024-12-02_at_15_58_51.jpeg','foto',NULL),(47,3,'1733197030_WhatsApp_Image_2024-12-03_at_10_36_28.jpeg','foto',NULL),(48,3,'1733197037_WhatsApp_Image_2024-12-03_at_10_36_28_(1).jpeg','foto',NULL),(49,3,'1733197045_WhatsApp_Image_2024-12-03_at_10_36_28_(2).jpeg','foto',NULL),(50,4,'1733197196_WhatsApp_Image_2024-12-03_at_10_39_11.jpeg','foto',NULL),(51,4,'1733197208_WhatsApp_Image_2024-12-03_at_10_39_11_(3).jpeg','foto',NULL),(52,4,'1733197215_WhatsApp_Image_2024-12-03_at_10_39_11_(4).jpeg','foto',NULL),(53,7,'1733276405_WhatsApp_Image_2024-12-04_at_08_38_15.jpeg','foto',NULL),(54,7,'1733276414_WhatsApp_Image_2024-12-04_at_08_38_01.jpeg','foto',NULL),(55,7,'1733276422_WhatsApp_Image_2024-12-04_at_08_38_01_(1).jpeg','foto',NULL),(56,7,'1733276433_WhatsApp_Image_2024-12-04_at_08_38_01_(2).jpeg','foto',NULL),(57,7,'1733276441_WhatsApp_Image_2024-12-04_at_08_38_01_(3).jpeg','foto',NULL),(58,7,'1733276451_WhatsApp_Image_2024-12-04_at_08_38_01_(4).jpeg','foto',NULL),(59,7,'1733276458_WhatsApp_Image_2024-12-04_at_08_38_01_(5).jpeg','foto',NULL),(60,7,'1733276464_WhatsApp_Image_2024-12-04_at_08_38_01_(6).jpeg','foto',NULL),(61,7,'1733276472_WhatsApp_Image_2024-12-04_at_08_38_01_(7).jpeg','foto',NULL),(62,8,'1733276768_WhatsApp_Image_2024-12-04_at_08_43_21.jpeg','foto',NULL),(63,8,'1733276773_WhatsApp_Image_2024-12-04_at_08_43_21_(1).jpeg','foto',NULL),(64,8,'1733276780_WhatsApp_Image_2024-12-04_at_08_43_21_(2).jpeg','foto',NULL),(66,8,'1733276793_WhatsApp_Image_2024-12-04_at_08_43_21_(4).jpeg','foto',NULL),(67,8,'1733276800_WhatsApp_Image_2024-12-04_at_08_43_21_(5).jpeg','foto',NULL),(68,8,'1733276808_WhatsApp_Image_2024-12-04_at_08_43_21_(6).jpeg','foto',NULL),(69,8,'1733276814_WhatsApp_Image_2024-12-04_at_08_43_21_(7).jpeg','foto',NULL);
 /*!40000 ALTER TABLE `tab_foto_galeri` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -656,7 +626,7 @@ CREATE TABLE `tab_home_page` (
 
 LOCK TABLES `tab_home_page` WRITE;
 /*!40000 ALTER TABLE `tab_home_page` DISABLE KEYS */;
-INSERT INTO `tab_home_page` VALUES (1,'HSEO - Pelatihan K3 Bersertifikat Kemnaker RI','HSEO, pelatihan K3, PJK3, Kemnaker RI','HSEO (Health, Safety, and Environmental Organizer) - PJK3 resmi Kemnaker RI.');
+INSERT INTO `tab_home_page` VALUES (1,'Cakra Training Center - Pelatihan K3 Bersertifikat Kemnaker RI','Cakra Training Center, pelatihan K3, PJK3, Kemnaker RI','Cakra Training Center (Health, Safety, and Environmental Organizer) - PJK3 resmi Kemnaker RI.');
 /*!40000 ALTER TABLE `tab_home_page` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -736,7 +706,7 @@ CREATE TABLE `tab_jadwal_page` (
 
 LOCK TABLES `tab_jadwal_page` WRITE;
 /*!40000 ALTER TABLE `tab_jadwal_page` DISABLE KEYS */;
-INSERT INTO `tab_jadwal_page` VALUES (1,'HSEO - Jadwal Pelatihan','jadwal pelatihan K3, HSEO','Jadwal pelatihan K3 terdekat dari HSEO.'),(2,'HSEO - Jadwal Pelatihan','jadwal pelatihan K3, HSEO','Jadwal pelatihan K3 terdekat dari HSEO.');
+INSERT INTO `tab_jadwal_page` VALUES (1,'Cakra Training Center - Jadwal Pelatihan','jadwal pelatihan K3, Cakra Training Center','Jadwal pelatihan K3 terdekat dari Cakra Training Center.'),(2,'Cakra Training Center - Jadwal Pelatihan','jadwal pelatihan K3, Cakra Training Center','Jadwal pelatihan K3 terdekat dari Cakra Training Center.');
 /*!40000 ALTER TABLE `tab_jadwal_page` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -771,7 +741,7 @@ CREATE TABLE `tab_konfig` (
 
 LOCK TABLES `tab_konfig` WRITE;
 /*!40000 ALTER TABLE `tab_konfig` DISABLE KEYS */;
-INSERT INTO `tab_konfig` VALUES (1,'9885365b88e9ea13f2d3c35e0aa0c08e.png','icon.png','HSEO','Health, Safety, and Environmental Organizer','Mitra Sehat Pekerja Indonesia. PJK3 resmi Kemnaker RI by PT. Cakra Mitra Sentosa.','secretariat.gakeslabjabar@gmail.com','0815 6007 518','Jl. Papan Kencana No. 20, Kopo, Bojongloa Kaler, Kota Bandung, 40233','','','https://www.instagram.com/gakeslabjabar/','');
+INSERT INTO `tab_konfig` VALUES (1,'c8e2b7f1d9a9f49b8e739316cda9ec3f.png','30496caaff0bddc8669b1f4a6c688fae.png','Cakra Training Center','Health, Safety, and Environmental Organizer','Mitra Sehat Pekerja Indonesia. PJK3 resmi Kemnaker RI by PT. Cakra Mitra Sentosa.','secretariat.gakeslabjabar@gmail.com','0815 6007 518','Jl. Papan Kencana No. 20, Kopo, Bojongloa Kaler, Kota Bandung, 40233','','','https://www.instagram.com/gakeslabjabar/','');
 /*!40000 ALTER TABLE `tab_konfig` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -825,7 +795,7 @@ CREATE TABLE `tab_kontak_page` (
 
 LOCK TABLES `tab_kontak_page` WRITE;
 /*!40000 ALTER TABLE `tab_kontak_page` DISABLE KEYS */;
-INSERT INTO `tab_kontak_page` VALUES (1,'HSEO - Kontak','HSEO, kontak','Hubungi HSEO untuk informasi pelatihan K3.');
+INSERT INTO `tab_kontak_page` VALUES (1,'Cakra Training Center - Kontak','Cakra Training Center, kontak','Hubungi Cakra Training Center untuk informasi pelatihan K3.');
 /*!40000 ALTER TABLE `tab_kontak_page` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -960,7 +930,7 @@ CREATE TABLE `tab_menu` (
 
 LOCK TABLES `tab_menu` WRITE;
 /*!40000 ALTER TABLE `tab_menu` DISABLE KEYS */;
-INSERT INTO `tab_menu` VALUES (42,'Utama','Dashboard','ti ti-layout-dashboard','Admin/Panel','panel',1,0),(43,'Master Konten','Pelatihan','ti ti-school','Admin/Training','training',10,0),(44,'Master Konten','Kategori Pelatihan','ti ti-category','Admin/TrainingKategori','kategori',11,0),(45,'Master Konten','Jadwal Pelatihan','ti ti-calendar-event','Admin/Jadwal','jadwal',12,0),(46,'Master Konten','Pendaftar','ti ti-users','Admin/Pendaftar','pendaftar',13,0),(47,'Master Konten','Dokumentasi Pelatihan','ti ti-camera','Admin/Dokumentasi','dokumen',14,0),(48,'Master Konten','Artikel Pelatihan','ti ti-article','Admin/Artikel','artikel',15,0),(49,'Master Konten','Testimoni','ti ti-message-star','Admin/Testimonial','testi',16,0),(51,'Pengaturan & Sistem','Setting Menu','ti ti-menu-2','Admin/Menu','menu',30,0),(52,'Pengaturan & Sistem','Setting Role & Akses','ti ti-shield-lock','Admin/Role','role',31,0),(53,'Pengaturan & Sistem','Setting User','ti ti-user-cog','Admin/User','user',32,0),(54,'Pengaturan & Sistem','Setting Website','ti ti-settings','Admin/PengaturanWeb','setweb',33,0),(55,'Pengaturan & Sistem','Setting HSEO','ti ti-adjustments','Admin/PengaturanHseo','sethseo',34,0),(56,'Pengaturan & Sistem','Laporan ','ti ti-report','Admin/Laporan','laporan',35,0),(57,'Master Konten','Impor Jadwal','ti ti-file-import','Admin/JadwalImport','JadwalImpo',12,0),(58,'Master Konten','Materi & Sertifikat','ti ti-files','Admin/Batch','Batch',13,0);
+INSERT INTO `tab_menu` VALUES (42,'Utama','Dashboard','ti ti-layout-dashboard','Admin/Panel','panel',1,0),(43,'Master Konten','Pelatihan','ti ti-school','Admin/Training','training',10,0),(44,'Master Konten','Kategori Pelatihan','ti ti-category','Admin/TrainingKategori','kategori',11,0),(45,'Master Konten','Jadwal Pelatihan','ti ti-calendar-event','Admin/Jadwal','jadwal',12,0),(46,'Master Konten','Pendaftar','ti ti-users','Admin/Pendaftar','pendaftar',13,0),(47,'Master Konten','Dokumentasi Pelatihan','ti ti-camera','Admin/Dokumentasi','dokumen',14,0),(48,'Master Konten','Artikel Pelatihan','ti ti-article','Admin/Artikel','artikel',15,0),(49,'Master Konten','Testimoni','ti ti-message-star','Admin/Testimonial','testi',16,0),(51,'Pengaturan & Sistem','Setting Menu','ti ti-menu-2','Admin/Menu','menu',30,0),(52,'Pengaturan & Sistem','Setting Role & Akses','ti ti-shield-lock','Admin/Role','role',31,0),(53,'Pengaturan & Sistem','Setting User','ti ti-user-cog','Admin/User','user',32,0),(54,'Pengaturan & Sistem','Setting Website','ti ti-settings','Admin/PengaturanWeb','setweb',33,0),(56,'Pengaturan & Sistem','Laporan ','ti ti-report','Admin/Laporan','laporan',35,0),(57,'Master Konten','Impor Jadwal','ti ti-file-import','Admin/JadwalImport','JadwalImpo',12,0),(58,'Master Konten','Materi & Sertifikat','ti ti-files','Admin/Batch','Batch',13,0);
 /*!40000 ALTER TABLE `tab_menu` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -985,7 +955,7 @@ CREATE TABLE `tab_pendaftaran` (
   `jumlah_peserta` int NOT NULL DEFAULT '1',
   `metode_bayar` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'wa',
   `catatan` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
-  `status` enum('baru','dikonfirmasi','lunas','batal') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'baru',
+  `status` enum('baru','dikonfirmasi','lunas','batal','kedaluwarsa') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'baru',
   `catatan_admin` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
@@ -1005,7 +975,7 @@ CREATE TABLE `tab_pendaftaran` (
   KEY `idx_reg_status` (`status`),
   CONSTRAINT `fk_reg_jadwal` FOREIGN KEY (`id_jadwal`) REFERENCES `tab_training_jadwal` (`id_jadwal`) ON DELETE SET NULL,
   CONSTRAINT `fk_reg_training` FOREIGN KEY (`id_training`) REFERENCES `tab_training` (`id_training`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1014,7 +984,7 @@ CREATE TABLE `tab_pendaftaran` (
 
 LOCK TABLES `tab_pendaftaran` WRITE;
 /*!40000 ALTER TABLE `tab_pendaftaran` DISABLE KEYS */;
-INSERT INTO `tab_pendaftaran` VALUES (2,'REG-261113-E7AF8',1,2,'R Wisnu Murti Triatmojo','radenwisnu07@gmail.com','081315412920','','','Bekasi',1,'transfer','Testing','baru',NULL,'2026-11-13 10:47:52',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
+INSERT INTO `tab_pendaftaran` VALUES (2,'REG-261113-E7AF8',1,2,'R Wisnu Murti Triatmojo','radenwisnu07@gmail.com','081315412920','','','Bekasi',1,'transfer','Testing','baru',NULL,'2026-11-13 10:47:52',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(4,'REG-261127-0FCB6',1,2,'Mas Ishaq','radenwisnuu97@gmail.com','081315412920','','','Bekasi',1,'wa','','kedaluwarsa','Kedaluwarsa otomatis: melewati batas pembayaran.','2026-11-27 21:53:37','2026-12-03 16:56:46','3274293840829300','Bekasi','1995-07-13','L','SMA/SMK','Bekasi',NULL,'2026-11-30 21:53:37',NULL),(5,'REG-261127-108F5',17,33,'Tiara Syifa Rinanda','radenwisnuu97@gmail.com','081315412922','','','Bekasi',1,'wa','','kedaluwarsa','Kedaluwarsa otomatis: melewati batas pembayaran.','2026-11-27 22:14:31','2026-12-03 16:56:46','3274293840829311','Bekasi','2000-09-10','P','D3','Bekasi',NULL,'2026-11-30 22:14:31',NULL),(10,'REG-261205-C426F',14,27,'Yunita','yunita@gmail.com','081315412920','','','Bekasi',1,'wa','','lunas','','2026-12-05 06:30:26','2026-12-05 06:31:17','3274293840829300','Bekasi','2003-09-13','P','SMA/SMK','Bekasi',2,NULL,'2026-12-05 06:31:17');
 /*!40000 ALTER TABLE `tab_pendaftaran` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1038,7 +1008,7 @@ CREATE TABLE `tab_pengaturan_hseo` (
 
 LOCK TABLES `tab_pengaturan_hseo` WRITE;
 /*!40000 ALTER TABLE `tab_pengaturan_hseo` DISABLE KEYS */;
-INSERT INTO `tab_pengaturan_hseo` VALUES ('earlybird_default_hari','7'),('email_notifikasi',''),('hold_hari','3'),('kuota_default','45'),('program_ketiga','Pelatihan Kesehatan'),('qris_aktif','1'),('qris_gambar',''),('rekening',''),('teks_pendaftaran',''),('wa_admin',''),('wa_pic1_nama','Tiara'),('wa_pic1_nomor',''),('wa_pic2_nama','Hafis'),('wa_pic2_nomor',''),('warna_aksen','#ffc20e'),('warna_gelap','#0b2545'),('warna_utama','#1e9e5a');
+INSERT INTO `tab_pengaturan_hseo` VALUES ('earlybird_default_hari','7'),('email_notifikasi',''),('hold_hari','3'),('kuota_default','45'),('program_ketiga','Pelatihan Kesehatan'),('qris_aktif','1'),('qris_gambar',''),('rekening',''),('teks_pendaftaran',''),('wa_admin',''),('wa_pic1_nama','Tiara'),('wa_pic1_nomor','+62 882-9686-4625'),('wa_pic2_nama','Hafis'),('wa_pic2_nomor','+62 896-5629-7632'),('warna_aksen','#ffc20e'),('warna_gelap','#0b2545'),('warna_utama','#1e9e5a');
 /*!40000 ALTER TABLE `tab_pengaturan_hseo` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1137,7 +1107,7 @@ CREATE TABLE `tab_peserta` (
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_peserta`),
   UNIQUE KEY `uk_peserta_email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1146,6 +1116,7 @@ CREATE TABLE `tab_peserta` (
 
 LOCK TABLES `tab_peserta` WRITE;
 /*!40000 ALTER TABLE `tab_peserta` DISABLE KEYS */;
+INSERT INTO `tab_peserta` VALUES (2,'yunita@gmail.com','Yunita','081315412920','$2y$10$/qxk78TETzZFgaUhL.6F1uH4lGRIcYrCZ1UwRYKDowPzg..ggHYPe',1,0,'2026-12-05 08:13:23','2026-12-05 06:31:17');
 /*!40000 ALTER TABLE `tab_peserta` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1570,7 +1541,7 @@ CREATE TABLE `tab_training_jadwal` (
 
 LOCK TABLES `tab_training_jadwal` WRITE;
 /*!40000 ALTER TABLE `tab_training_jadwal` DISABLE KEYS */;
-INSERT INTO `tab_training_jadwal` VALUES (1,1,'B01-2','2026-12-26','2026-12-30','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(2,1,'B01-1','2026-11-28','2026-12-02','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(3,2,'B02-2','2026-12-27','2026-12-31','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(4,2,'B02-1','2026-11-29','2026-12-03','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(5,3,'B03-2','2026-12-28','2027-01-01','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(6,3,'B03-1','2026-11-30','2026-12-04','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(7,4,'B04-2','2026-12-29','2027-01-02','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(8,4,'B04-1','2026-12-01','2026-12-05','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(9,5,'B05-2','2026-12-30','2027-01-03','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(10,5,'B05-1','2026-12-02','2026-12-06','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(11,6,'B06-2','2026-12-31','2027-01-04','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(12,6,'B06-1','2026-12-03','2026-12-07','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(13,7,'B07-2','2026-12-25','2026-12-29','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(14,7,'B07-1','2026-11-27','2026-12-01','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(15,8,'B08-2','2026-12-26','2026-12-30','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(16,8,'B08-1','2026-11-28','2026-12-02','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(17,9,'B09-2','2026-12-27','2026-12-31','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(18,9,'B09-1','2026-11-29','2026-12-03','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(19,10,'B10-2','2026-12-28','2027-01-01','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(20,10,'B10-1','2026-11-30','2026-12-04','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(21,11,'B11-2','2026-12-29','2027-01-02','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(22,11,'B11-1','2026-12-01','2026-12-05','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(23,12,'B12-2','2026-12-30','2027-01-03','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(24,12,'B12-1','2026-12-02','2026-12-06','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(25,13,'B13-2','2026-12-31','2027-01-04','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(26,13,'B13-1','2026-12-03','2026-12-07','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(27,14,'B14-2','2026-12-25','2026-12-29','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(28,14,'B14-1','2026-11-27','2026-12-01','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(29,15,'B15-2','2026-12-26','2026-12-30','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(30,15,'B15-1','2026-11-28','2026-12-02','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(31,16,'B16-2','2026-12-27','2026-12-31','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(32,16,'B16-1','2026-11-29','2026-12-03','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(33,17,'B17-2','2026-12-28','2027-01-01','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(34,17,'B17-1','2026-11-30','2026-12-04','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(35,18,'B18-2','2026-12-29','2027-01-02','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(36,18,'B18-1','2026-12-01','2026-12-05','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(37,32,'B32-2','2026-12-29','2027-01-02','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(38,32,'B32-1','2026-12-01','2026-12-05','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(39,33,'B33-2','2026-12-30','2027-01-03','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(40,33,'B33-1','2026-12-02','2026-12-06','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(41,34,'B34-2','2026-12-31','2027-01-04','Bandung',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL),(42,34,'B34-1','2026-12-03','2026-12-07','Jakarta',25,NULL,'Tim Instruktur HSEO',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07',NULL);
+INSERT INTO `tab_training_jadwal` VALUES (1,1,'B01-2','2026-12-26','2026-12-30','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(2,1,'B01-1','2026-11-28','2026-12-02','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(3,2,'B02-2','2026-12-27','2026-12-31','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(4,2,'B02-1','2026-11-29','2026-12-03','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(5,3,'B03-2','2026-12-28','2027-01-01','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(6,3,'B03-1','2026-11-30','2026-12-04','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(7,4,'B04-2','2026-12-29','2027-01-02','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(8,4,'B04-1','2026-12-01','2026-12-05','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(9,5,'B05-2','2026-12-30','2027-01-03','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(10,5,'B05-1','2026-12-02','2026-12-06','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(11,6,'B06-2','2026-12-31','2027-01-04','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(12,6,'B06-1','2026-12-03','2026-12-07','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(13,7,'B07-2','2026-12-25','2026-12-29','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(14,7,'B07-1','2026-11-27','2026-12-01','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(15,8,'B08-2','2026-12-26','2026-12-30','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(16,8,'B08-1','2026-11-28','2026-12-02','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(17,9,'B09-2','2026-12-27','2026-12-31','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(18,9,'B09-1','2026-11-29','2026-12-03','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(19,10,'B10-2','2026-12-28','2027-01-01','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(20,10,'B10-1','2026-11-30','2026-12-04','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(21,11,'B11-2','2026-12-29','2027-01-02','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(22,11,'B11-1','2026-12-01','2026-12-05','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(23,12,'B12-2','2026-12-30','2027-01-03','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(24,12,'B12-1','2026-12-02','2026-12-06','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(25,13,'B13-2','2026-12-31','2027-01-04','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(26,13,'B13-1','2026-12-03','2026-12-07','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(27,14,'B14-2','2026-12-25','2026-12-29','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(28,14,'B14-1','2026-11-27','2026-12-01','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(29,15,'B15-2','2026-12-26','2026-12-30','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(30,15,'B15-1','2026-11-28','2026-12-02','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(31,16,'B16-2','2026-12-27','2026-12-31','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(32,16,'B16-1','2026-11-29','2026-12-03','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(33,17,'B17-2','2026-12-28','2027-01-01','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(34,17,'B17-1','2026-11-30','2026-12-04','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(35,18,'B18-2','2026-12-29','2027-01-02','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(36,18,'B18-1','2026-12-01','2026-12-05','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(37,32,'B32-2','2026-12-29','2027-01-02','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(38,32,'B32-1','2026-12-01','2026-12-05','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(39,33,'B33-2','2026-12-30','2027-01-03','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(40,33,'B33-1','2026-12-02','2026-12-06','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(41,34,'B34-2','2026-12-31','2027-01-04','Bandung',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46'),(42,34,'B34-1','2026-12-03','2026-12-07','Jakarta',25,NULL,'Tim Instruktur Cakra Training Center',NULL,NULL,'buka',NULL,NULL,'2026-11-13 10:05:07','2026-12-03 16:56:46');
 /*!40000 ALTER TABLE `tab_training_jadwal` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1594,7 +1565,7 @@ CREATE TABLE `tab_training_kategori` (
   `updated_at` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_kategori`),
   UNIQUE KEY `uk_slug_kategori` (`slug_kategori`)
-) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1603,7 +1574,7 @@ CREATE TABLE `tab_training_kategori` (
 
 LOCK TABLES `tab_training_kategori` WRITE;
 /*!40000 ALTER TABLE `tab_training_kategori` DISABLE KEYS */;
-INSERT INTO `tab_training_kategori` VALUES (1,'K3 Umum','k3-umum','Pelatihan K3 umum, SMK3, dan lingkungan kerja.',1,1,NULL,NULL,'2026-11-13 09:23:02',NULL),(2,'K3 Kimia','k3-kimia','Pelatihan K3 bahan kimia berbahaya.',2,1,NULL,NULL,'2026-11-13 09:23:02',NULL),(3,'K3 Listrik','k3-listrik','Pelatihan K3 instalasi dan pekerjaan listrik.',3,1,NULL,NULL,'2026-11-13 09:23:02',NULL),(4,'K3 Ruang Terbatas','k3-ruang-terbatas','Pelatihan pekerjaan di ruang terbatas.',4,1,NULL,NULL,'2026-11-13 09:23:02',NULL),(5,'Penanggulangan Kebakaran','penanggulangan-kebakaran','Pelatihan petugas penanggulangan kebakaran.',5,1,NULL,NULL,'2026-11-13 09:23:02',NULL),(6,'Kesehatan Kerja','kesehatan-kerja','Pelatihan dan layanan kesehatan kerja.',6,1,NULL,NULL,'2026-11-13 09:23:02',NULL),(7,'Konstruksi','konstruksi','Pelatihan K3 konstruksi, scaffolding, dan bekerja di ketinggian.',7,1,NULL,NULL,'2026-11-13 10:05:07',NULL),(8,'Offshore','offshore','Pelatihan keselamatan operasi lepas pantai.',8,1,NULL,NULL,'2026-11-13 10:05:07',NULL);
+INSERT INTO `tab_training_kategori` VALUES (1,'K3 Umum','k3-umum','Pelatihan K3 umum, SMK3, dan lingkungan kerja.',1,1,NULL,NULL,'2026-11-13 09:23:02',NULL),(2,'K3 Kimia','k3-kimia','Pelatihan K3 bahan kimia berbahaya.',2,1,NULL,NULL,'2026-11-13 09:23:02',NULL),(3,'K3 Listrik','k3-listrik','Pelatihan K3 instalasi dan pekerjaan listrik.',3,1,NULL,NULL,'2026-11-13 09:23:02',NULL),(4,'K3 Ruang Terbatas','k3-ruang-terbatas','Pelatihan pekerjaan di ruang terbatas.',4,1,NULL,NULL,'2026-11-13 09:23:02',NULL),(5,'Penanggulangan Kebakaran','penanggulangan-kebakaran','Pelatihan petugas penanggulangan kebakaran.',5,1,NULL,NULL,'2026-11-13 09:23:02',NULL),(6,'Kesehatan Kerja','kesehatan-kerja','Pelatihan dan layanan kesehatan kerja.',6,1,NULL,NULL,'2026-11-13 09:23:02',NULL),(7,'Konstruksi','konstruksi','Pelatihan K3 konstruksi, scaffolding, dan bekerja di ketinggian.',7,1,NULL,NULL,'2026-11-13 10:05:07',NULL),(8,'Offshore','offshore','Pelatihan keselamatan operasi lepas pantai.',8,1,NULL,NULL,'2026-11-13 10:05:07',NULL),(19,'coba','coba','aa',1,1,NULL,NULL,'2026-12-05 06:26:57',NULL);
 /*!40000 ALTER TABLE `tab_training_kategori` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1629,7 +1600,7 @@ CREATE TABLE `tab_training_page` (
 
 LOCK TABLES `tab_training_page` WRITE;
 /*!40000 ALTER TABLE `tab_training_page` DISABLE KEYS */;
-INSERT INTO `tab_training_page` VALUES (1,'HSEO - Daftar Pelatihan K3','pelatihan K3, sertifikasi Kemnaker, HSEO','Daftar pelatihan K3 bersertifikat Kemnaker RI dari HSEO.'),(2,'HSEO - Daftar Pelatihan K3','pelatihan K3, sertifikasi Kemnaker, HSEO','Daftar pelatihan K3 bersertifikat Kemnaker RI dari HSEO.');
+INSERT INTO `tab_training_page` VALUES (1,'Cakra Training Center - Daftar Pelatihan K3','pelatihan K3, sertifikasi Kemnaker, Cakra Training Center','Daftar pelatihan K3 bersertifikat Kemnaker RI dari Cakra Training Center.'),(2,'Cakra Training Center - Daftar Pelatihan K3','pelatihan K3, sertifikasi Kemnaker, Cakra Training Center','Daftar pelatihan K3 bersertifikat Kemnaker RI dari Cakra Training Center.');
 /*!40000 ALTER TABLE `tab_training_page` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1660,7 +1631,7 @@ CREATE TABLE `tab_user` (
 
 LOCK TABLES `tab_user` WRITE;
 /*!40000 ALTER TABLE `tab_user` DISABLE KEYS */;
-INSERT INTO `tab_user` VALUES (1,'251938-CMS','Superadmin','superadmin','$2y$10$fDGwX8PZ3/6kGdtNFlMdQuvAizPo5fcF05jhRGlwVnYVuss/7vo1e','default.png','IT','Staff',1);
+INSERT INTO `tab_user` VALUES (1,'251938-CMS','Superadmin','superadmin','$2y$10$zwwaliPE/ZnR4TFqsQlgd.gQ5HQjDshqapkqMWyPYGdtdgUG0d1nC','default.png','IT','Staff',1);
 /*!40000 ALTER TABLE `tab_user` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1739,6 +1710,33 @@ LOCK TABLES `tab_wilayah_provinsi` WRITE;
 INSERT INTO `tab_wilayah_provinsi` VALUES (11,'ACEH'),(12,'SUMATERA UTARA'),(13,'SUMATERA BARAT'),(14,'RIAU'),(15,'JAMBI'),(16,'SUMATERA SELATAN'),(17,'BENGKULU'),(18,'LAMPUNG'),(19,'KEPULAUAN BANGKA BELITUNG'),(21,'KEPULAUAN RIAU'),(31,'DKI JAKARTA'),(32,'JAWA BARAT'),(33,'JAWA TENGAH'),(34,'DAERAH ISTIMEWA YOGYAKARTA'),(35,'JAWA TIMUR'),(36,'BANTEN'),(51,'BALI'),(52,'NUSA TENGGARA BARAT'),(53,'NUSA TENGGARA TIMUR'),(61,'KALIMANTAN BARAT'),(62,'KALIMANTAN TENGAH'),(63,'KALIMANTAN SELATAN'),(64,'KALIMANTAN TIMUR'),(65,'KALIMANTAN UTARA'),(71,'SULAWESI UTARA'),(72,'SULAWESI TENGAH'),(73,'SULAWESI SELATAN'),(74,'SULAWESI TENGGARA'),(75,'GORONTALO'),(76,'SULAWESI BARAT'),(81,'MALUKU'),(82,'MALUKU UTARA'),(91,'PAPUA'),(92,'PAPUA BARAT'),(93,'PAPUA SELATAN'),(94,'PAPUA TENGAH'),(95,'PAPUA PEGUNUNGAN');
 /*!40000 ALTER TABLE `tab_wilayah_provinsi` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Table structure for table `zz_bak_ctc_rebrand`
+--
+
+DROP TABLE IF EXISTS `zz_bak_ctc_rebrand`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `zz_bak_ctc_rebrand` (
+  `tbl` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `pk_col` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `pk_val` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `col` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `old_val` mediumtext COLLATE utf8mb4_unicode_ci,
+  PRIMARY KEY (`tbl`,`pk_val`,`col`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `zz_bak_ctc_rebrand`
+--
+
+LOCK TABLES `zz_bak_ctc_rebrand` WRITE;
+/*!40000 ALTER TABLE `zz_bak_ctc_rebrand` DISABLE KEYS */;
+INSERT INTO `zz_bak_ctc_rebrand` VALUES ('tab_about_page','id','1','detail_about','HSEO (Health, Safety, and Environmental Organizer) adalah perusahaan yang bergerak di bidang Jasa Keselamatan dan Kesehatan Kerja (PJK3) dengan penunjukan resmi dari Kementerian Ketenagakerjaan RI. Kami fokus menyediakan pelatihan dan pembinaan K3 untuk mendukung lingkungan kerja yang aman dan sehat.'),('tab_about_page','id','1','meta_desc','Tentang HSEO, penyedia jasa K3 (PJK3) resmi Kemnaker RI.'),('tab_about_page','id','1','meta_keyword','HSEO, PT Cakra Mitra Sentosa, PJK3'),('tab_about_page','id','1','title','HSEO - Tentang Kami'),('tab_daftar_page','id','1','meta_desc','Form pendaftaran pelatihan K3 HSEO.'),('tab_daftar_page','id','1','meta_keyword','daftar pelatihan K3, HSEO'),('tab_daftar_page','id','1','title','HSEO - Daftar Pelatihan'),('tab_home_page','id','1','meta_desc','HSEO (Health, Safety, and Environmental Organizer) - PJK3 resmi Kemnaker RI.'),('tab_home_page','id','1','meta_keyword','HSEO, pelatihan K3, PJK3, Kemnaker RI'),('tab_home_page','id','1','title','HSEO - Pelatihan K3 Bersertifikat Kemnaker RI'),('tab_jadwal_page','id','1','meta_desc','Jadwal pelatihan K3 terdekat dari HSEO.'),('tab_jadwal_page','id','1','meta_keyword','jadwal pelatihan K3, HSEO'),('tab_jadwal_page','id','1','title','HSEO - Jadwal Pelatihan'),('tab_jadwal_page','id','2','meta_desc','Jadwal pelatihan K3 terdekat dari HSEO.'),('tab_jadwal_page','id','2','meta_keyword','jadwal pelatihan K3, HSEO'),('tab_jadwal_page','id','2','title','HSEO - Jadwal Pelatihan'),('tab_konfig','id_konfig','1','logo','9885365b88e9ea13f2d3c35e0aa0c08e.png'),('tab_konfig','id_konfig','1','nama_web','HSEO'),('tab_kontak_page','id','1','meta_desc','Hubungi HSEO untuk informasi pelatihan K3.'),('tab_kontak_page','id','1','meta_keyword','HSEO, kontak'),('tab_kontak_page','id','1','title','HSEO - Kontak'),('tab_menu','id_menu','55','nama_menu','Setting HSEO'),('tab_training_jadwal','id_jadwal','1','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','10','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','11','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','12','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','13','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','14','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','15','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','16','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','17','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','18','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','19','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','2','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','20','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','21','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','22','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','23','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','24','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','25','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','26','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','27','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','28','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','29','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','3','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','30','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','31','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','32','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','33','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','34','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','35','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','36','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','37','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','38','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','39','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','4','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','40','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','41','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','42','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','5','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','6','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','7','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','8','instruktur','Tim Instruktur HSEO'),('tab_training_jadwal','id_jadwal','9','instruktur','Tim Instruktur HSEO'),('tab_training_page','id','1','meta_desc','Daftar pelatihan K3 bersertifikat Kemnaker RI dari HSEO.'),('tab_training_page','id','1','meta_keyword','pelatihan K3, sertifikasi Kemnaker, HSEO'),('tab_training_page','id','1','title','HSEO - Daftar Pelatihan K3'),('tab_training_page','id','2','meta_desc','Daftar pelatihan K3 bersertifikat Kemnaker RI dari HSEO.'),('tab_training_page','id','2','meta_keyword','pelatihan K3, sertifikasi Kemnaker, HSEO'),('tab_training_page','id','2','title','HSEO - Daftar Pelatihan K3');
+/*!40000 ALTER TABLE `zz_bak_ctc_rebrand` ENABLE KEYS */;
+UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -1749,4 +1747,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-27 14:15:52
+-- Dump completed on 2026-12-05  8:22:07

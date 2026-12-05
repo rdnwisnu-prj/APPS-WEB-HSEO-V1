@@ -10,11 +10,17 @@
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
   var burger = $('.hx-burger'), menu = $('.hx-menu');
   if (burger && menu) {
-    burger.addEventListener('click', function () {
-      var o = menu.classList.toggle('open');
+    var setMenu = function (o) {
+      menu.classList.toggle('open', o);
       burger.setAttribute('aria-expanded', o);
-      document.body.style.overflow = o ? 'hidden' : '';
-    });
+      burger.setAttribute('aria-label', o ? 'Tutup menu' : 'Menu');
+      var ic = burger.querySelector('i'); if (ic) ic.className = o ? 'fas fa-times' : 'fas fa-bars';
+      document.documentElement.style.overflow = o ? 'hidden' : '';
+    };
+    burger.addEventListener('click', function () { setMenu(!menu.classList.contains('open')); });
+    menu.addEventListener('click', function (e) { if (e.target.closest('a') && !e.target.closest('a[href="#"]')) setMenu(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.classList.contains('open')) { setMenu(false); burger.focus(); } });
+    window.addEventListener('resize', function () { if (window.innerWidth > 860 && menu.classList.contains('open')) setMenu(false); });
   }
 
   // scroll reveal

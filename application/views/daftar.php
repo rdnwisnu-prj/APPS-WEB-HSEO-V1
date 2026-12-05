@@ -8,6 +8,7 @@
         </div>
 
         <form class="hx-form" id="daftar-form" method="post" action="<?= base_url('daftar/submit') ?>" data-start="<?= (int) ($start ?? 0) ?>" novalidate>
+            <input type="hidden" name="_dt" value="<?= html_escape($form_token ?? '') ?>">
             <?php if (!empty(trim($errors))) : ?><div class="hx-alert bad"><?= html_escape($errors) ?></div><?php endif; ?>
 
             <div class="hx-pane on">
@@ -88,3 +89,19 @@
         </form>
     </div>
 </section>
+<script>
+(function () {
+    var f = document.getElementById('daftar-form');
+    if (!f) { return; }
+    f.addEventListener('submit', function (e) {
+        if (f.getAttribute('data-sent') === '1') { e.preventDefault(); return; }
+        setTimeout(function () {
+            if (e.defaultPrevented) { return; }
+            f.setAttribute('data-sent', '1');
+            var b = f.querySelector('[type=submit]');
+            if (b) { b.disabled = true; b.textContent = 'Mengirim…'; }
+        }, 0);
+    });
+    window.addEventListener('pageshow', function (ev) { if (ev.persisted) { f.removeAttribute('data-sent'); } });
+})();
+</script>

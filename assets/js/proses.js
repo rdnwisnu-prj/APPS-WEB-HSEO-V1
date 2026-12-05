@@ -5,6 +5,11 @@ $(function () {
 		// Panel admin (flag di templates/footer.php) memakai gaya toast halaman login.
 		const isAdmin = window.HX_ADMIN_TOAST === true;
 		const TOAST_TIMER = isAdmin ? 2000 : 1500;
+		// Kelas tombol dialog: admin memakai komponen template Sales-CRM, publik/peserta tetap gaya lama.
+		const BTN_CANCEL = isAdmin ? 'btn btn-light' : 'btn btn-label-secondary waves-effect waves-light';
+		const btnOk = function (variant, gap) {
+			return isAdmin ? 'btn btn-' + variant + (gap ? ' me-2' : '') : 'btn btn-' + variant + (gap ? ' me-3' : '') + ' waves-effect waves-light';
+		};
 		const Toast = Swal.mixin(
 			isAdmin
 				? {
@@ -68,7 +73,7 @@ $(function () {
 			if (flashLoginData) {
 				Toast.fire({
 					icon: 'success',
-					position: isAdmin ? 'top-end' : 'top-end',
+					position: 'top-end',
 					title: 'Anda ' + flashLoginData,
 					timer: TOAST_TIMER, // Mengatur durasi Toast untuk pesan sukses
 				});
@@ -112,8 +117,8 @@ $(function () {
 				showCancelButton: true,
 				confirmButtonText: 'Logout',
 				customClass: {
-					confirmButton: 'btn btn-danger me-3 waves-effect waves-light',
-					cancelButton: 'btn btn-label-secondary waves-effect waves-light',
+					confirmButton: btnOk('danger', true),
+					cancelButton: BTN_CANCEL,
 				},
 				buttonsStyling: false,
 			}).then((result) => {
@@ -134,8 +139,8 @@ $(function () {
 				showCancelButton: true,
 				confirmButtonText: 'Hapus Data !',
 				customClass: {
-					confirmButton: 'btn btn-primary me-3 waves-effect waves-light',
-					cancelButton: 'btn btn-label-secondary waves-effect waves-light',
+					confirmButton: btnOk('primary', true),
+					cancelButton: BTN_CANCEL,
 				},
 				buttonsStyling: false,
 			}).then((result) => {
@@ -170,8 +175,8 @@ $(function () {
 				showCancelButton: true,
 				confirmButtonText: 'Ya, Daftar!',
 				customClass: {
-					confirmButton: 'btn btn-success me-3 waves-effect waves-light',
-					cancelButton: 'btn btn-label-secondary waves-effect waves-light',
+					confirmButton: btnOk('success', true),
+					cancelButton: BTN_CANCEL,
 				},
 				buttonsStyling: false,
 			}).then((result) => {
@@ -213,7 +218,7 @@ $(function () {
 				text: 'Anda harus login terlebih dahulu!',
 				icon: 'warning',
 				customClass: {
-					confirmButton: 'btn btn-primary waves-effect waves-light',
+					confirmButton: btnOk('primary', false),
 				},
 				buttonsStyling: false,
 			}).then((result) => {
@@ -240,8 +245,8 @@ $(function () {
 				showCancelButton: true,
 				confirmButtonText: 'Ya, Ubah Status!',
 				customClass: {
-					confirmButton: 'btn btn-primary me-3 waves-effect waves-light',
-					cancelButton: 'btn btn-label-secondary waves-effect waves-light',
+					confirmButton: btnOk('primary', true),
+					cancelButton: BTN_CANCEL,
 				},
 				buttonsStyling: false,
 			}).then((result) => {

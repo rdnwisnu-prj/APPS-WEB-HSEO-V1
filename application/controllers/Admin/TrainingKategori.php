@@ -14,7 +14,7 @@ class TrainingKategori extends Admin_Controller
     public function index()
     {
         $data['rows'] = $this->Training_model->kategoriAll();
-        $data['page_actions'] = '<a class="btn btn-primary" href="' . base_url('Admin/TrainingKategori/form') . '"><i class="ti ti-plus"></i> Tambah Kategori</a>';
+        $data['page_actions'] = '<a class="btn btn-primary js-oc" href="' . base_url('Admin/TrainingKategori/form') . '"><i class="ti ti-plus"></i> Tambah Kategori</a>';
         $this->page('admin_v2/kategori/index', $data, 'Kategori Pelatihan');
     }
 

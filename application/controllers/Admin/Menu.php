@@ -15,7 +15,7 @@ class Menu extends Admin_Controller
     private function base($extra = [])
     {
         return $extra + [
-            'title'     => 'Admin HSEO | Setting Menu',
+            'title'     => 'Admin Cakra Training Center | Setting Menu',
             'header'    => 'Komponen',
             'subheader' => 'Pengaturan',
             'menus'     => $this->menu_model->getData(),
@@ -110,7 +110,7 @@ class Menu extends Admin_Controller
             show_404();
         }
         return $extra + [
-            'title'   => 'Admin HSEO | Setting Sub Menu',
+            'title'   => 'Admin Cakra Training Center | Setting Sub Menu',
             'header'  => 'Sub Menu',
             'menu'    => $menu,
             'submenu' => $this->menu_model->getSubmenu((int) $id_menu),

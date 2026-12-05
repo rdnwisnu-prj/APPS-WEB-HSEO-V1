@@ -12,8 +12,13 @@ class Auth extends CI_Controller
 
     public function index()
     {
+        if ($this->session->userdata('id_admin') || hx_remember_restore()) {
+            redirect('Admin/Panel');
+        }
         $data['title'] = 'Masuk Admin';
-        $this->form_validation->set_rules('username', 'Username / NIK', 'required|trim');
+        $data['csrf'] = $this->_csrfToken();
+        $data['bisaIngat'] = hx_auth_secret() !== '';
+        $this->form_validation->set_rules('username', 'Username', 'required|trim');
         $this->form_validation->set_rules('password', 'Password', 'required|trim');
 
         if ($this->form_validation->run() == false) {
@@ -23,41 +28,51 @@ class Auth extends CI_Controller
         }
     }
 
+    const LOGIN_MAX = 10;            // gagal login per jendela RESET_WINDOW
+
     private function _login()
     {
-        $identifier = $this->input->post('username', TRUE);
-        $password = $this->input->post('password', FALSE);
-        $admin = $this->db->group_start()->where('username', $identifier)->or_where('email', $identifier)->group_end()
-            ->where('is_active', 1)->get('tab_admin')->row_array();
-        if ($admin && password_verify($password, $admin['password'])) {
-            $this->_startAdmin($admin['id_admin'], $admin['username'], $admin['nama'], $admin['photo'], 1);
+        if (!$this->_csrfValid()) {
+            $this->session->set_flashdata('error', 'Sesi formulir kedaluwarsa. Silakan coba lagi.');
+            redirect('Auth');
         }
-
+        $identifier = (string) $this->input->post('username', TRUE);
+        $password = (string) $this->input->post('password', FALSE);
+        $this->ingat = $this->input->post('remember') === '1';
+        $kunciIp = 'login_ip_' . $this->input->ip_address();
+        $kunciId = 'login_id_' . strtolower($identifier);
+        if ($this->_terlaluBanyak($kunciIp, self::LOGIN_MAX, false) || $this->_terlaluBanyak($kunciId, self::LOGIN_MAX, false)) {
+            $this->session->set_flashdata('error', 'Terlalu banyak percobaan gagal. Coba lagi dalam 15 menit.');
+            redirect('Auth');
+        }
         $user = $this->auth->getUserByIdentifier($identifier);
         if ($user && password_verify($password, $user['password'])) {
             $punyaAkses = (int) $user['role_id'] === 1
                 || $this->db->where(['role_id' => (int) $user['role_id'], 'access' => 1])->count_all_results('tab_access') > 0;
             if ($punyaAkses) {
-                $this->_startAdmin($user['id_user'], $user['username'], $user['nama'], $user['foto'], (int) $user['role_id']);
+                $this->_startAdmin($user['id_user'], $user['username'], $user['nama'], $user['foto'], (int) $user['role_id'], 'user', $user['password']);
             }
             $this->session->set_flashdata('error', 'Akun tidak punya akses admin.');
             redirect('Auth');
         }
-        $this->session->set_flashdata('error', ($admin || $user) ? 'Password Salah!' : 'Akun Tidak Ditemukan!');
+        // Pesan generik: tidak membocorkan apakah username/email terdaftar.
+        $this->_catatGagal($kunciIp);
+        $this->_catatGagal($kunciId);
+        $this->session->set_flashdata('error', 'Username/NIK atau password salah.');
         redirect('Auth');
     }
 
-    private function _startAdmin($id, $username, $nama, $foto, $roleId = 1)
+    /** @var bool checkbox "Ingat saya" pada request login ini */
+    private $ingat = false;
+
+    private function _startAdmin($id, $username, $nama, $foto, $roleId, $tipe, $passwordHash)
     {
-        $this->session->set_userdata([
-            'id_admin'  => $id,
-            'role_id'   => (int) $roleId,
-            'username'  => $username,
-            'nama'      => $nama,
-            'foto'      => $foto,
-            'role'      => 'admin',
-            'logged_in' => TRUE
-        ]);
+        hx_auth_start_session($id, $username, $nama, $foto, $roleId);
+        if ($this->ingat) {
+            hx_remember_issue($tipe, $id, $passwordHash);
+        } else {
+            hx_remember_clear();
+        }
         $this->session->set_flashdata('success', 'Login berhasil. Selamat datang!');
         redirect('Admin/Panel');
     }
@@ -79,6 +94,8 @@ class Auth extends CI_Controller
             'cabang_id',
             'logged_in'
         ]);
+        hx_remember_clear();
+        $this->session->sess_regenerate(TRUE);
         redirect('Auth');
     }
 
@@ -130,7 +147,7 @@ class Auth extends CI_Controller
 
         $akun = $this->auth->cariAkunReset($identitas);
         if ($akun && !empty($akun['email']) && filter_var($akun['email'], FILTER_VALIDATE_EMAIL)) {
-            $link = base_url('Auth/ResetPassword?t=' . rawurlencode($this->_buatToken($akun)));
+            $link = $this->_appUrl('Auth/ResetPassword?t=' . rawurlencode($this->_buatToken($akun)));
             if (!$this->_emailReset($akun, $link)) {
                 log_message('error', 'Reset password: email gagal dikirim untuk akun ' . $akun['tipe'] . '#' . $akun['id']);
                 if (ENVIRONMENT === 'development') {
@@ -184,21 +201,32 @@ class Auth extends CI_Controller
 
     private function _secret()
     {
-        $s = (string) getenv('HSEO_RESET_SECRET');
-        if ($s === '') {
-            $this->config->load('hseo_secret', TRUE, TRUE);
-            $s = (string) $this->config->item('reset_secret', 'hseo_secret');
-        }
-        return strlen($s) >= 32 ? $s : '';
+        return hx_auth_secret();
     }
 
-    private function _b64($s) { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
-    private function _unb64($s) { return base64_decode(strtr($s, '-_', '+/')); }
+    /**
+     * Base URL tepercaya untuk tautan di email. base_url() diturunkan dari header Host (bisa dipalsukan
+     * -> reset link poisoning), jadi pakai HSEO_APP_URL / config hseo_secret['app_url'] bila diset.
+     */
+    private function _appUrl($path)
+    {
+        $u = (string) getenv('HSEO_APP_URL');
+        if ($u === '') {
+            $this->config->load('hseo_secret', TRUE, TRUE);
+            $u = (string) $this->config->item('app_url', 'hseo_secret');
+        }
+        if ($u === '' || !filter_var($u, FILTER_VALIDATE_URL)) {
+            log_message('error', 'Reset password: HSEO_APP_URL/app_url belum diset, tautan memakai Host header.');
+            return base_url($path);
+        }
+        return rtrim($u, '/') . '/' . ltrim($path, '/');
+    }
+
 
     private function _buatToken(array $akun)
     {
-        $payload = $this->_b64(json_encode(['k' => $akun['tipe'], 'i' => (int) $akun['id'], 'e' => time() + self::RESET_TTL]));
-        return $payload . '.' . $this->_b64(hash_hmac('sha256', $payload . '|' . $akun['password'], $this->_secret(), true));
+        $payload = hx_b64(json_encode(['k' => $akun['tipe'], 'i' => (int) $akun['id'], 'e' => time() + self::RESET_TTL]));
+        return $payload . '.' . hx_b64(hash_hmac('sha256', $payload . '|' . $akun['password'], $this->_secret(), true));
     }
 
     private function _cekToken($token)
@@ -207,7 +235,7 @@ class Auth extends CI_Controller
             return null;
         }
         list($payload, $sig) = explode('.', $token, 2);
-        $d = json_decode((string) $this->_unb64($payload), true);
+        $d = json_decode((string) hx_unb64($payload), true);
         if (!is_array($d) || empty($d['k']) || empty($d['i']) || empty($d['e']) || (int) $d['e'] < time()) {
             return null;
         }
@@ -215,7 +243,7 @@ class Auth extends CI_Controller
         if (!$akun) {
             return null;
         }
-        $expect = $this->_b64(hash_hmac('sha256', $payload . '|' . $akun['password'], $this->_secret(), true));
+        $expect = hx_b64(hash_hmac('sha256', $payload . '|' . $akun['password'], $this->_secret(), true));
         return hash_equals($expect, $sig) ? $akun : null;
     }
 
@@ -223,7 +251,7 @@ class Auth extends CI_Controller
     {
         $this->load->library('email');
         $web  = $this->db->get('tab_konfig')->row_array();
-        $nama = !empty($web['nama_web']) ? $web['nama_web'] : 'HSEO';
+        $nama = !empty($web['nama_web']) ? $web['nama_web'] : 'Cakra Training Center';
         $from = !empty($web['email_web']) ? $web['email_web'] : 'no-reply@localhost';
         $this->email->clear(true);
         $this->email->from($from, $nama);
@@ -236,17 +264,28 @@ class Auth extends CI_Controller
         return (bool) @$this->email->send(false);
     }
 
-    /** Rate limit sederhana berbasis file cache (application/cache). */
-    private function _terlaluBanyak($kunci)
+    /**
+     * Rate limit sederhana berbasis file cache (application/cache).
+     * $hitung=true: setiap panggilan dihitung (reset); false: hanya cek, hitung via _catatGagal (login).
+     */
+    private function _terlaluBanyak($kunci, $max = self::RESET_MAX, $hitung = true)
+    {
+        $this->load->driver('cache', ['adapter' => 'file']);
+        $n = (int) $this->cache->get('hx_reset_' . hash('sha256', $kunci));
+        if ($n >= $max) {
+            return true;
+        }
+        if ($hitung) {
+            $this->_catatGagal($kunci);
+        }
+        return false;
+    }
+
+    private function _catatGagal($kunci)
     {
         $this->load->driver('cache', ['adapter' => 'file']);
         $k = 'hx_reset_' . hash('sha256', $kunci);
-        $n = (int) $this->cache->get($k);
-        if ($n >= self::RESET_MAX) {
-            return true;
-        }
-        $this->cache->save($k, $n + 1, self::RESET_WINDOW);
-        return false;
+        $this->cache->save($k, (int) $this->cache->get($k) + 1, self::RESET_WINDOW);
     }
 
     /** CSRF per sesi khusus form reset (csrf global CI masih nonaktif karena form legacy). */
